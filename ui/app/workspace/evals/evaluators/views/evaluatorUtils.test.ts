@@ -14,7 +14,9 @@ import {
 	missingEvalKeyProviders,
 	numberInputChange,
 	scoreText,
-	testVariables,
+	sentVariables,
+	typedVariables,
+	testBatch,
 	withGradingStyle,
 	withNumber,
 	pageOffset,
@@ -209,27 +211,61 @@ describe("pageOffset", () => {
 		expect(pageOffset(25.9)).toBe(25);
 	});
 });
-describe("testVariables", () => {
-	it("keeps variables named like object properties", () => {
-		const values = JSON.parse('{"__proto__":"p","opt__":"x"}') as Record<string, string>;
-		const sent = testVariables(values, ["__proto__", "constructor"], ["toString"]);
-		expect(JSON.parse(JSON.stringify(sent))).toEqual(JSON.parse('{"__proto__":"p","constructor":""}'));
-		expect(Object.keys(sent).sort()).toEqual(["__proto__", "constructor"]);
-		expect(Object.keys(testVariables(values, [], ["__proto__", "opt__"])).sort()).toEqual(["__proto__", "opt__"]);
+
+describe("testBatch", () => {
+	const batch = { datasetId: "d1", total: 3 };
+
+	it("keeps the chosen batch while the evaluator reads a variable", () => {
+		expect(testBatch(batch, ["output"], [])).toBe(batch);
+		expect(testBatch(batch, [], ["expected_output"])).toBe(batch);
+	});
+
+	it("drops the batch once the evaluator reads no variable, since the dataset control is gone", () => {
+		expect(testBatch(batch, [], [])).toBeNull();
+	});
+
+	it("stays null when nothing is chosen", () => {
+		expect(testBatch(null, ["output"], [])).toBeNull();
+	});
+});
+describe("sentVariables", () => {
+	it("keeps a row's variables the evaluator does not declare, for templates in its config", () => {
+		const row = { expected_tool_calls: '[{"name":"weather","arguments":"{\\"city\\":\\"{{city}}\\"}"}]', tool_calls: "[]", city: "Paris" };
+		expect(sentVariables(row)).toEqual(row);
+	});
+
+	it("leaves out empty values", () => {
+		expect(sentVariables({ output: "yes", expected_output: "" })).toEqual({ output: "yes" });
 	});
 
 	it("sends a required variable left empty, so the evaluator runs on the empty value", () => {
-		expect(testVariables({}, ["output"], [])).toEqual({ output: "" });
-		expect(testVariables({ output: "" }, ["output"], [])).toEqual({ output: "" });
+		expect(sentVariables({}, ["output"])).toEqual({ output: "" });
+		expect(sentVariables({ output: "" }, ["output"])).toEqual({ output: "" });
 	});
 
 	it("leaves out an optional variable left empty, so the evaluator sees it as not given", () => {
-		expect(testVariables({ context: "" }, ["output"], ["context"])).toEqual({ output: "" });
-		expect(testVariables({ output: "a", context: "b" }, ["output"], ["context"])).toEqual({ output: "a", context: "b" });
+		expect(sentVariables({ context: "" }, ["output"])).toEqual({ output: "" });
+		expect(sentVariables({ output: "a", context: "b" }, ["output"])).toEqual({ output: "a", context: "b" });
+	});
+});
+
+describe("sentVariables with names that exist on Object.prototype", () => {
+	it("forwards a column named __proto__ as a value", () => {
+		const source = JSON.parse('{"__proto__":"x","output":"y"}') as Record<string, string>;
+		const sent = sentVariables(source, ["output"]);
+		expect(Object.keys(sent).sort()).toEqual(["__proto__", "output"]);
+		expect(Object.getOwnPropertyDescriptor(sent, "__proto__")?.value).toBe("x");
 	});
 
-	it("sends nothing the evaluator does not read", () => {
-		expect(testVariables({ output: "a", stale: "x" }, ["output"], [])).toEqual({ output: "a" });
+	it("sends an empty value for a required name the row lacks, even when Object.prototype has it", () => {
+		expect(sentVariables({ output: "a" }, ["constructor"]).constructor).toBe("");
+	});
+});
+
+describe("typedVariables", () => {
+	it("keeps only the names the evaluator declares, so a removed input is not sent", () => {
+		expect(typedVariables({ output: "a", reference: "old" }, ["output"], ["context"])).toEqual({ output: "a" });
+		expect(typedVariables({ output: "a", context: "b", reference: "old" }, ["output"], ["context"])).toEqual({ output: "a", context: "b" });
 	});
 });
 
