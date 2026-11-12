@@ -82,7 +82,7 @@ func (h *TraceIngestHandler) receiveOTLP(ctx *fasthttp.RequestCtx, source string
 	if resourceNamesProject {
 		projectHeader = string(ctx.Request.Header.Peek("x-project-name"))
 	}
-	if err := h.ingestOTLP(principal, source, resources, projectHeader, resourceNamesProject); err != nil {
+	if err := h.ingestOTLP(ctx, principal, source, resources, projectHeader, resourceNamesProject); err != nil {
 		h.fail(ctx, err)
 		return
 	}
@@ -95,7 +95,18 @@ var otlpProjectAttributes = []string{"openinference.project.name", "arize.projec
 // ingestOTLP stores decoded resources. Each resource goes to the project it names. explicitProject,
 // from a request header, overrides every resource and must resolve. A name taken from a resource
 // attribute is a hint: when the key cannot use it, the next hint is tried, then the key's default.
-func (h *TraceIngestHandler) ingestOTLP(principal *traceingest.Principal, source string, resources []otlpResource, explicitProject string, resourceNamesProject bool) error {
+//
+// attach, when given, is where Braintrust's x-bt-parent attaches the spans. Its experiment is set
+// on every span that names none of its own, and the project it names is only looked up, never
+// created. Its trace and span ids, when it names an existing span, move the export's root spans
+// under that span and into its trace.
+func (h *TraceIngestHandler) ingestOTLP(ctx *fasthttp.RequestCtx, principal *traceingest.Principal, source string, resources []otlpResource, explicitProject string, resourceNamesProject bool, attachTo ...otlpAttach) error {
+	var attach otlpAttach
+	if len(attachTo) > 0 {
+		attach = attachTo[0]
+	}
+	experiment := attach.ExperimentID
+	joined := attach.rootTraces(resources)
 	storeCtx, cancel := ingestContext()
 	defer cancel()
 	byProject := make(map[string][]*traceingest.SpanPart)
@@ -122,7 +133,13 @@ func (h *TraceIngestHandler) ingestOTLP(principal *traceingest.Principal, source
 		var projectID string
 		var lastErr error
 		for _, candidate := range candidates {
-			project, err := h.runtime.ResolveProject(storeCtx, principal, candidate)
+			var project *tables.TableTraceProject
+			var err error
+			if experiment != "" {
+				project, err = h.runtime.FindProject(storeCtx, principal, candidate)
+			} else {
+				project, err = h.resolveProject(ctx, storeCtx, principal, candidate)
+			}
 			if err == nil {
 				projectID = project.ID
 				admitted[projectID] = project
@@ -138,9 +155,14 @@ func (h *TraceIngestHandler) ingestOTLP(principal *traceingest.Principal, source
 		if projectID == "" {
 			return lastErr
 		}
+		attach.applyTo(resource.Spans, joined)
 		for _, span := range resource.Spans {
 			span.Resource = resource.Attributes
-			byProject[projectID] = append(byProject[projectID], traceingest.MapOTelSpan(span))
+			part := traceingest.MapOTelSpan(span)
+			if part.ExperimentID == "" {
+				part.ExperimentID = experiment
+			}
+			byProject[projectID] = append(byProject[projectID], part)
 		}
 	}
 	// The whole export is charged once against the rate limit, then stored project by project.
@@ -157,6 +179,48 @@ func (h *TraceIngestHandler) ingestOTLP(principal *traceingest.Principal, source
 		}
 	}
 	return nil
+}
+
+// otlpAttach says where an OTLP export attaches, from a Braintrust x-bt-parent.
+type otlpAttach struct {
+	ExperimentID string // set on spans that name no experiment of their own
+	TraceID      string // the trace of an exported parent span; with SpanID, root spans join it
+	SpanID       string // the exported parent span the export's root spans hang under
+}
+
+// rootTraces is the trace ids that have a root span anywhere in the export. A root and its child
+// can sit in different resources, so the set is read across all of them.
+func (a otlpAttach) rootTraces(resources []otlpResource) map[string]struct{} {
+	if a.TraceID == "" || a.SpanID == "" {
+		return nil
+	}
+	joined := make(map[string]struct{})
+	for _, resource := range resources {
+		for _, span := range resource.Spans {
+			if span.ParentSpanID == "" {
+				joined[span.TraceID] = struct{}{}
+			}
+		}
+	}
+	return joined
+}
+
+// applyTo moves the root spans of one resource under the exported parent span, and every span of
+// the traces in joined into its trace. A parent that names no span (an object only) leaves the ids
+// alone.
+func (a otlpAttach) applyTo(spans []*traceingest.OTelSpan, joined map[string]struct{}) {
+	if a.TraceID == "" || a.SpanID == "" {
+		return
+	}
+	for _, span := range spans {
+		if _, ok := joined[span.TraceID]; !ok {
+			continue
+		}
+		if span.ParentSpanID == "" {
+			span.ParentSpanID = a.SpanID
+		}
+		span.TraceID = a.TraceID
+	}
 }
 
 // decodeOTLP decodes an ExportTraceServiceRequest. OTLP/JSON is not plain protobuf JSON: ids are
