@@ -82,11 +82,22 @@ func (h *TraceIngestHandler) receiveOTLP(ctx *fasthttp.RequestCtx, source string
 	if resourceNamesProject {
 		projectHeader = string(ctx.Request.Header.Peek("x-project-name"))
 	}
-	if err := h.ingestOTLP(ctx, principal, source, resources, projectHeader, resourceNamesProject); err != nil {
+	projects, err := h.ingestOTLP(ctx, principal, source, resources, projectHeader, resourceNamesProject)
+	if err != nil {
 		h.fail(ctx, err)
 		return
 	}
+	h.forward(ctx, source, otlpForwardPath(source), projects...)
 	writeOTLPSuccess(ctx, isJSON)
+}
+
+// otlpForwardPath is the path an OTLP export of this source is replayed to, below the upstream's
+// base URL: the path the vendor's own SDK posts to.
+func otlpForwardPath(source string) string {
+	if source == logstore.TraceSourceLangfuse {
+		return "/api/public/otel/v1/traces"
+	}
+	return "/v1/traces"
 }
 
 // otlpProjectAttributes are the resource attributes that name a project, strongest first.
@@ -100,7 +111,7 @@ var otlpProjectAttributes = []string{"openinference.project.name", "arize.projec
 // on every span that names none of its own, and the project it names is only looked up, never
 // created. Its trace and span ids, when it names an existing span, move the export's root spans
 // under that span and into its trace.
-func (h *TraceIngestHandler) ingestOTLP(ctx *fasthttp.RequestCtx, principal *traceingest.Principal, source string, resources []otlpResource, explicitProject string, resourceNamesProject bool, attachTo ...otlpAttach) error {
+func (h *TraceIngestHandler) ingestOTLP(ctx *fasthttp.RequestCtx, principal *traceingest.Principal, source string, resources []otlpResource, explicitProject string, resourceNamesProject bool, attachTo ...otlpAttach) ([]*tables.TableTraceProject, error) {
 	var attach otlpAttach
 	if len(attachTo) > 0 {
 		attach = attachTo[0]
@@ -148,12 +159,12 @@ func (h *TraceIngestHandler) ingestOTLP(ctx *fasthttp.RequestCtx, principal *tra
 			if !errors.Is(err, traceingest.ErrForbidden) {
 				// An operational failure, not a project this key cannot use: the exporter retries
 				// instead of the spans landing in the next candidate project.
-				return err
+				return nil, err
 			}
 			lastErr = err
 		}
 		if projectID == "" {
-			return lastErr
+			return nil, lastErr
 		}
 		attach.applyTo(resource.Spans, joined)
 		for _, span := range resource.Spans {
@@ -171,14 +182,17 @@ func (h *TraceIngestHandler) ingestOTLP(ctx *fasthttp.RequestCtx, principal *tra
 		total += len(parts)
 	}
 	if err := h.runtime.Admit(principal, total); err != nil {
-		return err
+		return nil, err
 	}
+	projects := make([]*tables.TableTraceProject, 0, len(byProject))
 	for projectID, parts := range byProject {
-		if err := h.runtime.IngestAdmitted(storeCtx, principal, admitted[projectID], source, parts); err != nil {
-			return err
+		project := admitted[projectID]
+		if err := h.runtime.IngestAdmitted(storeCtx, principal, project, source, parts); err != nil {
+			return nil, err
 		}
+		projects = append(projects, project)
 	}
-	return nil
+	return projects, nil
 }
 
 // otlpAttach says where an OTLP export attaches, from a Braintrust x-bt-parent.
