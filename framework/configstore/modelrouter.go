@@ -250,6 +250,10 @@ func modelRouterToTable(r *ModelRouter) (*tables.TableModelRouter, error) {
 				row.SuggestionsTierCriteriaJSON = bifrost.Ptr(string(criteria))
 			}
 		}
+		if e := g.Embedding; e != nil {
+			row.SuggestionsEmbeddingProvider = bifrost.Ptr(string(e.Provider))
+			row.SuggestionsEmbeddingModel = bifrost.Ptr(e.Model)
+		}
 		if sc := g.Schedule; sc != nil {
 			row.SuggestionsScheduleEvery = bifrost.Ptr(sc.Every)
 			if sc.StartAt != nil {
@@ -366,6 +370,12 @@ func modelRouterFromTable(row *tables.TableModelRouter) (*ModelRouter, error) {
 				if err := json.Unmarshal([]byte(raw), &suggestions.Tier.Criteria); err != nil {
 					return nil, fmt.Errorf("%w: model router %q suggestions tier criteria: %w", ErrConfigUnreadable, row.ID, err)
 				}
+			}
+		}
+		if row.SuggestionsEmbeddingProvider != nil {
+			suggestions.Embedding = &ComplexitySuggestionsEmbedding{
+				Provider: schemas.ModelProvider(*row.SuggestionsEmbeddingProvider),
+				Model:    valueOrZero(row.SuggestionsEmbeddingModel),
 			}
 		}
 		cfg.Suggestions = suggestions
@@ -588,7 +598,7 @@ func prepareModelRouter(router *ModelRouter) (ModelRouter, error) {
 		return r, nil
 	}
 	normalized := r.ComplexityAnalyzerConfig.Normalized()
-	if err := normalized.Validate(); err != nil {
+	if err := normalized.ValidateForSave(); err != nil {
 		return ModelRouter{}, err
 	}
 	r.ComplexityAnalyzerConfig = normalized
