@@ -6,6 +6,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand"
 	"net"
 	"net/http"
@@ -2785,9 +2786,9 @@ func (s *BifrostHTTPServer) startEndpointJobSweeper(reporter jobaccounting.Relay
 // its own proxy resolved the inherited one when it was built. Every relay's row is read into the live
 // store again first, so each secret a relay reads from the environment or a vault is resolved again,
 // and the endpoints are then rebuilt from the account: a relay that does not compile keeps the
-// endpoint built before and is returned in a *lib.NotAppliedError. A failed read leaves every
-// endpoint as it was and is a *lib.NotAppliedError too: the proxy's own record was read, so memory
-// holds the change and only the relays did not follow it.
+// endpoint built before and is returned as a *lib.NotAppliedError naming it, joined with the others'.
+// A failed read leaves every endpoint as it was and is a *lib.NotAppliedError too: the proxy's own
+// record was read, so memory holds the change and only the relays did not follow it.
 func (s *BifrostHTTPServer) rebuildRelays(ctx context.Context) error {
 	if !s.hasClientAndConfigStore() {
 		return nil
@@ -2799,7 +2800,23 @@ func (s *BifrostHTTPServer) rebuildRelays(ctx context.Context) error {
 	if err != nil {
 		return lib.NotApplied(livestore.KindRelay, "", fmt.Errorf("failed to reload relays after a proxy change: %w", err))
 	}
-	return lib.NotApplied(livestore.KindRelay, "", s.Client.ReloadRelays())
+	return relaysNotApplied(s.Client.ReloadRelays())
+}
+
+// relaysNotApplied turns a rebuild of every relay that skipped some (a *relay.SkippedError) into a
+// *lib.NotAppliedError per relay skipped, joined, so a caller can tell which relays run on settings
+// older than their configuration. Any other failure is one *lib.NotAppliedError for the kind.
+func relaysNotApplied(err error) error {
+	var skipped *relay.SkippedError
+	if !errors.As(err, &skipped) {
+		return lib.NotApplied(livestore.KindRelay, "", err)
+	}
+	names := slices.Sorted(maps.Keys(skipped.Relays))
+	errs := make([]error, len(names))
+	for i, name := range names {
+		errs[i] = lib.NotApplied(livestore.KindRelay, name, skipped.Relays[name])
+	}
+	return errors.Join(errs...)
 }
 
 // rebuildProxyInheritingProviders rebuilds every provider with no proxy of its own after the global

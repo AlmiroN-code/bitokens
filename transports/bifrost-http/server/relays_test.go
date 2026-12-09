@@ -559,3 +559,27 @@ func TestBootstrapStartsTheRelaySweeperWithLoggingOn(t *testing.T) {
 	output, err := cmd.CombinedOutput()
 	require.NoError(t, err, "%s", output)
 }
+
+// TestARelayRebuildNamesEachRelayItSkipped checks that a rebuild of every relay that skipped some
+// answers a *lib.NotAppliedError per relay skipped, by name, and that any other failure is one for
+// the kind.
+func TestARelayRebuildNamesEachRelayItSkipped(t *testing.T) {
+	errA, errB := errors.New("SYNTHETIC a"), errors.New("SYNTHETIC b")
+	err := relaysNotApplied(&relay.SkippedError{Relays: map[string]error{"b": errB, "a": errA}})
+	joined, ok := err.(interface{ Unwrap() []error })
+	require.True(t, ok, "one error per relay: %v", err)
+	var named []string
+	for _, e := range joined.Unwrap() {
+		var na *lib.NotAppliedError
+		require.ErrorAs(t, e, &na)
+		require.Equal(t, livestore.KindRelay, na.Kind)
+		named = append(named, na.ID)
+	}
+	require.Equal(t, []string{"a", "b"}, named)
+	require.ErrorIs(t, err, errA)
+
+	var na *lib.NotAppliedError
+	require.ErrorAs(t, relaysNotApplied(errors.New("SYNTHETIC account")), &na)
+	require.Empty(t, na.ID, "a failure no relay owns names the kind")
+	require.NoError(t, relaysNotApplied(nil))
+}
