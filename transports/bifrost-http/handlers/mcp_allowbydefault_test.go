@@ -91,37 +91,35 @@ func TestMCPClientRequestReadsServerTypeOnSlug(t *testing.T) {
 	assert.Error(t, json.Unmarshal([]byte(`{"name":"demo","server_type_on_slug":"on"}`), &req))
 }
 
-// TestMCPClientUpdateRequestResolvedServerTypeOnSlug pins PATCH semantics: omitted keeps the stored value,
-// "inherit" clears an override, and an unknown value is refused.
-func TestMCPClientUpdateRequestResolvedServerTypeOnSlug(t *testing.T) {
-	decode := func(raw string) MCPClientUpdateRequest {
-		var req MCPClientUpdateRequest
-		require.NoError(t, json.Unmarshal([]byte(raw), &req))
-		return req
-	}
+// TestMCPClientUpdateRequestReadsServerTypeOnSlug pins PATCH semantics: omitted leaves the field unset,
+// "inherit" clears an override, and an unknown value is refused with a message naming the field.
+func TestMCPClientUpdateRequestReadsServerTypeOnSlug(t *testing.T) {
 	inherit, enabled, disabled := schemas.MCPServerTypeOnSlugInherit, schemas.MCPServerTypeOnSlugEnabled, schemas.MCPServerTypeOnSlugDisabled
 	cases := []struct {
-		name     string
-		raw      string
-		existing schemas.MCPServerTypeOnSlug
-		want     schemas.MCPServerTypeOnSlug
+		name string
+		raw  string
+		want *schemas.MCPServerTypeOnSlug
 	}{
-		{"omitted keeps an override", `{}`, disabled, disabled},
-		{"omitted keeps inherit", `{}`, inherit, inherit},
-		{"inherit clears an override", `{"server_type_on_slug":"inherit"}`, enabled, inherit},
-		{"enabled sets", `{"server_type_on_slug":"enabled"}`, inherit, enabled},
-		{"disabled replaces", `{"server_type_on_slug":"disabled"}`, enabled, disabled},
+		{"omitted keeps the stored value", `{}`, nil},
+		{"null keeps the stored value", `{"server_type_on_slug":null}`, nil},
+		{"inherit clears an override", `{"server_type_on_slug":"inherit"}`, &inherit},
+		{"enabled sets", `{"server_type_on_slug":"enabled"}`, &enabled},
+		{"disabled sets", `{"server_type_on_slug":"disabled"}`, &disabled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := decode(tc.raw)
-			got, err := req.resolvedServerTypeOnSlug(tc.existing)
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
+			var req MCPClientUpdateRequest
+			require.NoError(t, json.Unmarshal([]byte(tc.raw), &req))
+			assert.Equal(t, tc.want, req.ServerTypeOnSlug)
 		})
 	}
 
-	req := decode(`{"server_type_on_slug":"true"}`)
-	_, err := req.resolvedServerTypeOnSlug(inherit)
-	assert.ErrorContains(t, err, "server_type_on_slug")
+	for _, raw := range []string{`{"server_type_on_slug":"true"}`, `{"last_user_credential":"on"}`} {
+		var req MCPClientUpdateRequest
+		err := json.Unmarshal([]byte(raw), &req)
+		require.Error(t, err, raw)
+		var settingErr *schemas.MCPInvalidSettingError
+		require.ErrorAs(t, err, &settingErr, raw)
+		assert.Contains(t, settingErr.Error(), `must be one of "inherit", "enabled", "disabled"`, raw)
+	}
 }

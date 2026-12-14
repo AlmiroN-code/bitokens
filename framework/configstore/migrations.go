@@ -628,6 +628,7 @@ var configstoreMigrationSteps = []migrationStep{
 	{IDs: []string{"add_regional_processing_uplift_columns"}, run: migrationAddRegionalProcessingUpliftColumns},
 	{IDs: []string{"add_mcp_oauth_return_url_columns"}, run: migrationAddMCPOAuthReturnURLColumns},
 	{IDs: []string{"add_vertex_use_native_structured_output_column"}, run: migrationAddVertexUseNativeStructuredOutputColumn},
+	{IDs: []string{"add_mcp_last_user_credential_columns"}, run: migrationAddMCPLastUserCredentialColumns},
 }
 
 // warpLogEmbeddingColumns are the semantic-search configuration columns added
@@ -18432,6 +18433,55 @@ func migrationAddVertexUseNativeStructuredOutputColumn(ctx context.Context, db *
 		Rollback: func(tx *gorm.DB) error {
 			tx = tx.WithContext(ctx)
 			return dropColumnIfExists(tx, logger, &tables.TableKey{}, "vertex_use_native_structured_output")
+		},
+	}})
+	if err := m.Migrate(); err != nil {
+		return fmt.Errorf("error running %s migration: %w", migrationName, err)
+	}
+	return nil
+}
+
+// migrationAddMCPLastUserCredentialColumns adds config_mcp_clients.last_user_credential,
+// config_client.mcp_last_user_credential, and mcp_oauth_tokens.signed_in_at and stood_in_at.
+// Existing rows take inherit, false and NULL: today's behavior.
+func migrationAddMCPLastUserCredentialColumns(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_mcp_last_user_credential_columns"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	m := migrator.New(db, migrator.DefaultOptions, []*migrator.Migration{{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			tx = tx.WithContext(ctx)
+			if err := setMigrationLockTimeout(tx); err != nil {
+				return err
+			}
+			if err := addColumnIfNotExists(tx, logger, &tables.TableMCPClient{}, "LastUserCredential"); err != nil {
+				return fmt.Errorf("add last_user_credential column to config_mcp_clients: %w", err)
+			}
+			if err := addColumnIfNotExists(tx, logger, &tables.TableClientConfig{}, "MCPLastUserCredential"); err != nil {
+				return fmt.Errorf("add mcp_last_user_credential column to config_client: %w", err)
+			}
+			for _, column := range []string{"SignedInAt", "StoodInAt"} {
+				if err := addColumnIfNotExists(tx, logger, &tables.TableMCPOauthToken{}, column); err != nil {
+					return fmt.Errorf("add %s column to mcp_oauth_tokens: %w", column, err)
+				}
+			}
+			return nil
+		},
+		Rollback: func(tx *gorm.DB) error {
+			tx = tx.WithContext(ctx)
+			for _, column := range []string{"StoodInAt", "SignedInAt"} {
+				if err := dropColumnIfExists(tx, logger, &tables.TableMCPOauthToken{}, column); err != nil {
+					return fmt.Errorf("drop %s column from mcp_oauth_tokens: %w", column, err)
+				}
+			}
+			if err := dropColumnIfExists(tx, logger, &tables.TableClientConfig{}, "MCPLastUserCredential"); err != nil {
+				return fmt.Errorf("drop mcp_last_user_credential column from config_client: %w", err)
+			}
+			if err := dropColumnIfExists(tx, logger, &tables.TableMCPClient{}, "LastUserCredential"); err != nil {
+				return fmt.Errorf("drop last_user_credential column from config_mcp_clients: %w", err)
+			}
+			return nil
 		},
 	}})
 	if err := m.Migrate(); err != nil {

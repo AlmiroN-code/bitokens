@@ -246,6 +246,13 @@ type MCPCredentialStore interface {
 	// other resolver type errors: there's no separate "admin" credential
 	// distinct from the shared one for those auth types.
 	AdminConnectionHeaders(ctx context.Context, config *MCPClientConfig) (http.Header, error)
+
+	// TryAdminConnectionHeaders hands try the headers AdminConnectionHeaders
+	// resolves and returns try's error, or the error resolving them when try
+	// never ran. A per_user_oauth client whose admin credential a caller's
+	// sign-in stands in for has more than one to offer: a sign-in try reports
+	// rejected is followed by the one before it.
+	TryAdminConnectionHeaders(ctx context.Context, config *MCPClientConfig, try func(http.Header) (rejected bool, err error)) error
 }
 
 // MCPConfig represents the configuration for MCP integration in Bifrost.
@@ -1365,6 +1372,9 @@ type MCPClientConfig struct {
 	// config.json entry that omits it can keep the stored value.
 	PerUserDiscovery *bool `json:"per_user_discovery,omitempty"`
 
+	// LastUserCredential lets a caller's sign-in stand in for a dead admin discovery credential (per_user_oauth); empty inherits the global setting.
+	LastUserCredential MCPLastUserCredential `json:"last_user_credential"`
+
 	PendingVerification bool `json:"-"` // Server-set: the client still needs its one-time admin sign-in or verification
 
 	// Discovered tools for per-user OAuth clients (persisted so they survive restart)
@@ -1479,24 +1489,79 @@ const (
 	MCPServerTypeOnSlugDisabled MCPServerTypeOnSlug = "disabled"
 )
 
-// mcpServerTypeOnSlugInheritWire is the wire value of MCPServerTypeOnSlugInherit.
-const mcpServerTypeOnSlugInheritWire = "inherit"
+// MCPLastUserCredential is a client's last_user_credential setting. The empty value inherits the
+// global mcp_last_user_credential and is written as "inherit" on the wire.
+type MCPLastUserCredential string
 
-// ParseMCPServerTypeOnSlug converts a server_type_on_slug wire value, refusing an unknown one.
-func ParseMCPServerTypeOnSlug(value string) (MCPServerTypeOnSlug, error) {
-	switch mode := MCPServerTypeOnSlug(value); mode {
-	case mcpServerTypeOnSlugInheritWire:
-		return MCPServerTypeOnSlugInherit, nil
-	case MCPServerTypeOnSlugEnabled, MCPServerTypeOnSlugDisabled:
-		return mode, nil
+const (
+	MCPLastUserCredentialInherit  MCPLastUserCredential = ""
+	MCPLastUserCredentialEnabled  MCPLastUserCredential = "enabled"
+	MCPLastUserCredentialDisabled MCPLastUserCredential = "disabled"
+)
+
+// mcpInheritWire is the wire value of an inherit/enabled/disabled setting's empty (inherit) value.
+const mcpInheritWire = "inherit"
+
+// MCPInvalidSettingError is an unknown value for an inherit/enabled/disabled MCP client setting.
+type MCPInvalidSettingError struct {
+	Field string
+	Value string
+}
+
+func (e *MCPInvalidSettingError) Error() string {
+	return fmt.Sprintf("invalid %s %q: must be one of %q, %q, %q", e.Field, e.Value, mcpInheritWire, "enabled", "disabled")
+}
+
+// unmarshalMCPInheritableSetting reads an inherit/enabled/disabled wire value, refusing an unknown one.
+func unmarshalMCPInheritableSetting[T ~string](data []byte, field string) (T, error) {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil {
+		return "", fmt.Errorf("invalid %s: %w", field, err)
 	}
-	return MCPServerTypeOnSlugInherit, fmt.Errorf("invalid server_type_on_slug %q: must be one of %q, %q, %q", value, mcpServerTypeOnSlugInheritWire, MCPServerTypeOnSlugEnabled, MCPServerTypeOnSlugDisabled)
+	switch value {
+	case mcpInheritWire:
+		return "", nil
+	case "enabled", "disabled":
+		return T(value), nil
+	}
+	return "", &MCPInvalidSettingError{Field: field, Value: value}
+}
+
+// String returns the wire value.
+func (m MCPLastUserCredential) String() string {
+	if m == MCPLastUserCredentialInherit {
+		return mcpInheritWire
+	}
+	return string(m)
+}
+
+// On reports whether the setting is on for a client, given the global setting it inherits.
+func (m MCPLastUserCredential) On(global bool) bool {
+	if m == MCPLastUserCredentialInherit {
+		return global
+	}
+	return m == MCPLastUserCredentialEnabled
+}
+
+// MarshalJSON writes the wire value.
+func (m MCPLastUserCredential) MarshalJSON() ([]byte, error) {
+	return json.Marshal(m.String())
+}
+
+// UnmarshalJSON reads a wire value, refusing an unknown one.
+func (m *MCPLastUserCredential) UnmarshalJSON(data []byte) error {
+	mode, err := unmarshalMCPInheritableSetting[MCPLastUserCredential](data, "last_user_credential")
+	if err != nil {
+		return err
+	}
+	*m = mode
+	return nil
 }
 
 // String returns the wire value.
 func (m MCPServerTypeOnSlug) String() string {
 	if m == MCPServerTypeOnSlugInherit {
-		return mcpServerTypeOnSlugInheritWire
+		return mcpInheritWire
 	}
 	return string(m)
 }
@@ -1513,11 +1578,7 @@ func (m MCPServerTypeOnSlug) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON reads a wire value, refusing an unknown one.
 func (m *MCPServerTypeOnSlug) UnmarshalJSON(data []byte) error {
-	var value string
-	if err := json.Unmarshal(data, &value); err != nil {
-		return fmt.Errorf("invalid server_type_on_slug: %w", err)
-	}
-	mode, err := ParseMCPServerTypeOnSlug(value)
+	mode, err := unmarshalMCPInheritableSetting[MCPServerTypeOnSlug](data, "server_type_on_slug")
 	if err != nil {
 		return err
 	}
