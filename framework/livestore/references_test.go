@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -73,11 +75,33 @@ type refMember struct {
 	Part *refPart
 }
 
-// refParts are the parts members share: part a names t1, part b names t2.
-var refParts = map[string]*refPart{"a": {Targets: []string{"t1"}}, "b": {Targets: []string{"t2"}}}
+// refParts are the parts members share: part a names t1, part b names t2, and part c names both.
+var refParts = map[string]*refPart{"a": {Targets: []string{"t1"}}, "b": {Targets: []string{"t2"}}, "c": {Targets: []string{"t1", "t2"}}}
 
-// refFixture is a store where holders refer to targets (SetNull, found by reading every holder)
-// and notes refer to their target (Cascade, found through an index).
+// withoutTarget returns targets without the removed one, nil when none is left, as the loaders
+// build an empty list.
+func withoutTarget(targets []string, removed string) []string {
+	out := slices.DeleteFunc(slices.Clone(targets), func(id string) bool { return id == removed })
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// holderWithoutTarget drops the removed target from h's targets, as the target's delete rewrites
+// the holder's row; h itself when it does not name it.
+func holderWithoutTarget(h *refHolder, removed Removed) (*refHolder, []Ref) {
+	if !slices.Contains(h.Targets, removed.ID) {
+		return h, nil
+	}
+	next := *h
+	next.Targets = withoutTarget(h.Targets, removed.ID)
+	return &next, nil
+}
+
+// refFixture is a store where holders refer to targets (SetNull, found by reading every holder),
+// notes refer to their target (Cascade, found through an index) and members refer to targets
+// through the part they share (SetNull, a member whose part names no target left is removed).
 type refFixture struct {
 	db          *gorm.DB
 	s           *Store
@@ -90,10 +114,11 @@ type refFixture struct {
 	noteReads   atomic.Int32                 // calls to the notes ByID read
 	members     *Collection[refMember]
 	partChecks  atomic.Int32 // calls to the members' names, one per part checked
+	partClears  atomic.Int32 // calls to the members' clearPart, one per part cleared
 }
 
-// newRefFixture registers targets, holders and notes over a fresh database with two targets, three
-// holders and two notes, and loads it.
+// newRefFixture registers targets, holders, notes and members over a fresh database with two
+// targets, three holders, two notes and ten members, and loads it.
 func newRefFixture(t *testing.T) *refFixture {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
@@ -136,7 +161,7 @@ func newRefFixture(t *testing.T) *refFixture {
 		return recs, err
 	}
 	if f.holders, err = f.s.Register(Kind("holder"), []Kind{"target"}, holders,
-		References(Kind("target"), func(h *refHolder) []string { return h.Targets }, SetNull),
+		References(Kind("target"), func(h *refHolder) []string { return h.Targets }, SetNull(holderWithoutTarget)),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +180,7 @@ func newRefFixture(t *testing.T) *refFixture {
 		referencesVia(Kind("target"), func(m *refMember) *refPart { return m.Part }, func(p *refPart) []string {
 			f.partChecks.Add(1)
 			return p.Targets
-		}, Cascade),
+		}, f.partWithoutTarget, memberWithPart),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -178,6 +203,30 @@ func newRefFixture(t *testing.T) *refFixture {
 	f.noteReads.Store(0)
 	f.partChecks.Store(0)
 	return f
+}
+
+// partWithoutTarget returns p without the removed target, counting the call; p itself when it does
+// not name it.
+func (f *refFixture) partWithoutTarget(p *refPart, removed Removed) *refPart {
+	f.partClears.Add(1)
+	if !slices.Contains(p.Targets, removed.ID) {
+		return p
+	}
+	return &refPart{Targets: withoutTarget(p.Targets, removed.ID)}
+}
+
+// memberWithPart returns m holding part, as the delete of a target leaves it: m itself when the
+// part did not change, and nil, removing the member, when its part names no target left.
+func memberWithPart(m *refMember, part *refPart, _ Removed) (*refMember, []Ref) {
+	if part == m.Part {
+		return m, nil
+	}
+	if part == nil || len(part.Targets) == 0 {
+		return nil, nil
+	}
+	next := *m
+	next.Part = part
+	return &next, nil
 }
 
 // rowLoader is a Loader over the table of R, building each record with build and keying it by id;
@@ -215,17 +264,12 @@ func rowLoader[R any, T any](id func(*T) string, build func(R) *T, before func()
 	}
 }
 
-// TestRemovingAReferencedRecordRereadsOnlyTheRecordsNamingIt removes a target whose row went with
-// the holder's reference to it: the holder naming it is re-read and no longer names it, and a
-// holder naming only another target is not read.
-func TestRemovingAReferencedRecordRereadsOnlyTheRecordsNamingIt(t *testing.T) {
+// TestRemovingAReferencedRecordClearsOnlyTheRecordsNamingIt removes a target: the holder naming it
+// is cleared in memory to name only the other target, a holder naming only that target keeps its
+// record, and no holder is read.
+func TestRemovingAReferencedRecordClearsOnlyTheRecordsNamingIt(t *testing.T) {
 	f := newRefFixture(t)
-	if err := f.db.Delete(&refTargetRow{ID: "t1"}).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := f.db.Model(&refHolderRow{ID: "h1"}).Update("targets", "t2").Error; err != nil {
-		t.Fatal(err)
-	}
+	h2, _ := f.holders.Get("h2")
 	if err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -234,10 +278,13 @@ func TestRemovingAReferencedRecordRereadsOnlyTheRecordsNamingIt(t *testing.T) {
 	}
 	h1, ok := f.holders.Get("h1")
 	if !ok || strings.Join(h1.Targets, ",") != "t2" {
-		t.Fatalf("h1 = %+v, want it re-read naming only t2", h1)
+		t.Fatalf("h1 = %+v, want it cleared to name only t2", h1)
 	}
-	if got := f.holderReads.Load(); got != 1 {
-		t.Fatalf("refHolder reads = %d, want one read of h1", got)
+	if got, _ := f.holders.Get("h2"); got != h2 {
+		t.Fatalf("h2 = %+v, want the record naming only t2 left as it was", got)
+	}
+	if got := f.holderReads.Load(); got != 0 {
+		t.Fatalf("refHolder reads = %d, want none", got)
 	}
 }
 
@@ -256,29 +303,32 @@ func TestRefreshingAReferencedRecordReadsNoRecordNamingIt(t *testing.T) {
 	}
 }
 
-// TestARemovalStandsWhenTheRereadOfARecordNamingItFails removes a target while holder reads fail:
-// the target is gone, the holder keeps its record, and Refresh returns the read's error.
-func TestARemovalStandsWhenTheRereadOfARecordNamingItFails(t *testing.T) {
+// TestARemovalClearsTheRecordsNamingItWhileTheirReadsFail removes a target while every holder read
+// fails: the target is gone, the holder naming it is cleared, and Refresh returns no error, since
+// the removal reads nothing.
+func TestARemovalClearsTheRecordsNamingItWhileTheirReadsFail(t *testing.T) {
 	f := newRefFixture(t)
-	readFailed := errors.New("read failed")
-	fail := func() error { return readFailed }
+	fail := func() error { return errors.New("read failed") }
 	f.holderErr.Store(&fail)
-	err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}})
-	if !errors.Is(err, readFailed) {
-		t.Fatalf("Refresh = %v, want the refHolder read's error", err)
+	if err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}}); err != nil {
+		t.Fatalf("Refresh = %v, want the removal to read nothing that can fail", err)
 	}
 	if _, ok := f.targets.Get("t1"); ok {
 		t.Fatal("the removal did not stand")
 	}
-	if h1, ok := f.holders.Get("h1"); !ok || strings.Join(h1.Targets, ",") != "t1,t2" {
-		t.Fatalf("h1 = %+v, want its previous record", h1)
+	if h1, ok := f.holders.Get("h1"); !ok || strings.Join(h1.Targets, ",") != "t2" {
+		t.Fatalf("h1 = %+v, want it cleared to name only t2", h1)
+	}
+	if got := f.holderReads.Load(); got != 0 {
+		t.Fatalf("refHolder reads = %d, want none", got)
 	}
 }
 
-// TestARemovalDoesNotWaitForARecordItRereads removes a target while a refresh of a holder naming it
-// has read the holder's row and waits: the target goes at once, and the removal's own read of the
-// holder publishes after that refresh, so the holder ends without the target.
-func TestARemovalDoesNotWaitForARecordItRereads(t *testing.T) {
+// TestARemovalClearsARecordNamingItOnceThatRecordsRefreshPublished removes a target while a refresh
+// of a holder naming it has read the holder's row from before the delete and waits: the removal
+// holds the lock of every record it clears, so it waits for that refresh to publish and clears the
+// holder after it, and the holder ends without the target.
+func TestARemovalClearsARecordNamingItOnceThatRecordsRefreshPublished(t *testing.T) {
 	ctx := context.Background()
 	f := newRefFixture(t)
 	target, holder := Ref{Kind: "target", ID: "t1"}, Ref{Kind: "holder", ID: "h1"}
@@ -296,28 +346,33 @@ func TestARemovalDoesNotWaitForARecordItRereads(t *testing.T) {
 	}
 	removal := make(chan error, 1)
 	go func() { removal <- f.s.Refresh(ctx, []Ref{{Kind: target.Kind, ID: target.ID, Remove: true}}) }()
-	deadline := time.Now().Add(5 * time.Second)
-	for held := true; held; _, held = f.targets.Get("t1") {
-		if time.Now().After(deadline) {
-			t.Fatal("the removal waited for the read of a record that names the removed one")
-		}
-		time.Sleep(time.Millisecond)
+	select {
+	case err := <-removal:
+		t.Fatalf("the removal returned (%v) while a refresh held the lock of h1, a record it clears", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	if _, ok := f.targets.Get("t1"); !ok {
+		t.Fatal("the removal published before it held the lock of h1, a record it clears")
 	}
 	release()
 	waitRefreshes(t, inFlight, 1)
 	waitRefreshes(t, removal, 1)
+	if _, ok := f.targets.Get("t1"); ok {
+		t.Fatal("the removed refTarget is still held")
+	}
 	if h1, ok := f.holders.Get("h1"); !ok || strings.Join(h1.Targets, ",") != "t2" {
 		t.Fatalf("h1 = %+v, want it naming only t2", h1)
 	}
 }
 
-// TestARemovalRereadsTheRecordsNamingItInBatches removes a target more holders name than one batch
-// reads: each batch is published before the next is read, and a batch that fails stops the removal's
-// reads there, with the batches before it published and the removal standing.
-func TestARemovalRereadsTheRecordsNamingItInBatches(t *testing.T) {
+// TestARemovalClearsEveryRecordNamingItInOnePublish removes a target hundreds of holders name: every
+// one is cleared in the removal's one publish, which each subscriber hears as one call with a change
+// per cleared holder, from the record naming the target to the record without it, and no holder is
+// read.
+func TestARemovalClearsEveryRecordNamingItInOnePublish(t *testing.T) {
 	ctx := context.Background()
 	f := newRefFixture(t)
-	const extra = 2*holderBatch + 1
+	const extra = 600
 	rows := make([]refHolderRow, extra)
 	refs := make([]Ref, extra)
 	for i := range rows {
@@ -330,57 +385,59 @@ func TestARemovalRereadsTheRecordsNamingItInBatches(t *testing.T) {
 	if err := f.s.Refresh(ctx, refs); err != nil {
 		t.Fatal(err)
 	}
-	// h1 and h2 name t2 as well.
-	naming := func() (n int) {
-		f.holders.Range(func(h *refHolder) bool {
-			if slices.Contains(h.Targets, "t2") {
-				n++
-			}
-			return true
-		})
-		return n
-	}
-	all := naming()
-	if err := f.db.Delete(&refTargetRow{ID: "t2"}).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := f.db.Model(&refHolderRow{}).Where("1 = 1").Update("targets", "").Error; err != nil {
-		t.Fatal(err)
-	}
 	f.holderReads.Store(0)
-	readFailed := errors.New("read failed")
-	var before []int
-	fail := func() error {
-		before = append(before, naming())
-		if len(before) == 2 {
-			return readFailed
-		}
-		return nil
-	}
+	var calls int
+	var changes []Change[refHolder]
+	f.holders.Subscribe(func(_ context.Context, ch []Change[refHolder]) {
+		calls++
+		changes = append(changes, ch...)
+	})
+	fail := func() error { return errors.New("read failed") }
 	f.holderErr.Store(&fail)
-	if err := f.s.Refresh(ctx, []Ref{{Kind: "target", ID: "t2", Remove: true}}); !errors.Is(err, readFailed) {
-		t.Fatalf("Refresh = %v, want the second batch's error", err)
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "target", ID: "t2", Remove: true}}); err != nil {
+		t.Fatalf("Refresh = %v, want the removal to read nothing that can fail", err)
 	}
-	if want := []int{all, all - holderBatch}; !slices.Equal(before, want) {
-		t.Fatalf("holders naming the removed target before each read = %v, want %v", before, want)
+	if calls != 1 {
+		t.Fatalf("the holders' subscriber was called %d times, want once for the removal's one publish", calls)
 	}
-	if got := naming(); got != all-holderBatch {
-		t.Fatalf("%d holders name the removed target, want %d: only the first batch was read", got, all-holderBatch)
+	// h1 and h2 name t2 as well; h3 names nothing.
+	if want := extra + 2; len(changes) != want {
+		t.Fatalf("the subscriber heard %d changes, want %d, one per holder naming t2", len(changes), want)
 	}
-	if _, ok := f.targets.Get("t2"); ok {
-		t.Fatal("the removal did not stand")
+	for _, c := range changes {
+		if c.Old == nil || c.New == nil || !slices.Contains(c.Old.Targets, "t2") || slices.Contains(c.New.Targets, "t2") {
+			t.Fatalf("change %+v -> %+v, want a held holder naming t2 changed to one without it", c.Old, c.New)
+		}
+	}
+	naming := 0
+	f.holders.Range(func(h *refHolder) bool {
+		if slices.Contains(h.Targets, "t2") {
+			naming++
+		}
+		return true
+	})
+	if naming != 0 {
+		t.Fatalf("%d holders name the removed target, want none", naming)
+	}
+	if got := f.holderReads.Load(); got != 0 {
+		t.Fatalf("refHolder reads = %d, want none", got)
 	}
 }
 
-// TestARemovedRecordNamingAnotherRemovedRecordIsNotReread removes a target together with a holder
-// naming it: both are gone and the holder is not read.
-func TestARemovedRecordNamingAnotherRemovedRecordIsNotReread(t *testing.T) {
+// TestARemovedRecordNamingAnotherRemovedRecordIsNotCleared removes a target together with a holder
+// naming it: both are gone, the holder is not published again cleared, and nothing is read.
+func TestARemovedRecordNamingAnotherRemovedRecordIsNotCleared(t *testing.T) {
 	f := newRefFixture(t)
+	var changes []Change[refHolder]
+	f.holders.Subscribe(func(_ context.Context, ch []Change[refHolder]) { changes = append(changes, ch...) })
 	if err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}, {Kind: "holder", ID: "h1", Remove: true}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := f.holders.Get("h1"); ok {
 		t.Fatal("the removed holder is held again")
+	}
+	if len(changes) != 1 || changes[0].Old == nil || changes[0].Old.ID != "h1" || changes[0].New != nil {
+		t.Fatalf("holder changes = %+v, want only h1's removal", changes)
 	}
 	if got := f.holderReads.Load(); got != 0 {
 		t.Fatalf("refHolder reads = %d, want none", got)
@@ -405,16 +462,35 @@ func TestACascadeReferenceRemovesTheRecordsNamingItWithoutARead(t *testing.T) {
 	}
 }
 
-// TestRemovingSeveralReferencedRecordsRereadsEachRecordNamingThemOnce removes both targets in one
-// refresh: every holder naming either is read once, in one read.
-func TestRemovingSeveralReferencedRecordsRereadsEachRecordNamingThemOnce(t *testing.T) {
+// TestRemovingSeveralReferencedRecordsClearsEachRecordNamingThemOnce removes both targets in one
+// refresh: every holder naming either is published once, without both, a holder naming neither is
+// left alone, and nothing is read.
+func TestRemovingSeveralReferencedRecordsClearsEachRecordNamingThemOnce(t *testing.T) {
 	f := newRefFixture(t)
+	h3, _ := f.holders.Get("h3")
+	changed := make(map[string]int)
+	f.holders.Subscribe(func(_ context.Context, ch []Change[refHolder]) {
+		for _, c := range ch {
+			changed[c.Old.ID]++
+		}
+	})
 	err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}, {Kind: "target", ID: "t2", Remove: true}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := f.holderReads.Load(); got != 1 {
-		t.Fatalf("refHolder reads = %d, want one read of h1 and h2", got)
+	if want := map[string]int{"h1": 1, "h2": 1}; !maps.Equal(changed, want) {
+		t.Fatalf("holder changes = %v, want %v", changed, want)
+	}
+	for _, id := range []string{"h1", "h2"} {
+		if h, ok := f.holders.Get(id); !ok || len(h.Targets) != 0 {
+			t.Fatalf("%s = %+v, %v; want it kept naming no target", id, h, ok)
+		}
+	}
+	if got, _ := f.holders.Get("h3"); got != h3 {
+		t.Fatalf("h3 = %+v, want the holder naming neither left as it was", got)
+	}
+	if got := f.holderReads.Load(); got != 0 {
+		t.Fatalf("refHolder reads = %d, want none", got)
 	}
 	if _, ok := f.notes.Get("n2"); ok {
 		t.Fatal("the refNote of the second removed refTarget is still held")
@@ -459,8 +535,8 @@ func TestKindOptionsApplyToTheKindTheyName(t *testing.T) {
 }
 
 // TestAReferenceThroughASharedPartChecksEachPartOnce removes a target five of ten members name
-// through the one part they share: those five go, the others stay, and the removal checks parts,
-// not members.
+// through the one part they share, which names nothing else: those five go, the others stay, and
+// the removal checks and clears parts, not members.
 func TestAReferenceThroughASharedPartChecksEachPartOnce(t *testing.T) {
 	f := newRefFixture(t)
 	if err := f.s.Refresh(context.Background(), []Ref{{Kind: "target", ID: "t1", Remove: true}}); err != nil {
@@ -481,5 +557,480 @@ func TestAReferenceThroughASharedPartChecksEachPartOnce(t *testing.T) {
 	}
 	if got := f.partChecks.Load(); got >= 10 {
 		t.Fatalf("part checks = %d, want fewer than the ten members: each read of the collection checks a part once", got)
+	}
+	if got := f.partClears.Load(); got != 1 {
+		t.Fatalf("part clears = %d, want one for part a, the one part naming t1", got)
+	}
+}
+
+// TestAReferenceThroughASharedPartClearsEachPartOnce removes a target that two parts name, each
+// shared by several members: clearPart runs once per part, however many members share it, the
+// members whose part names nothing else go, and the members on the part that still names another
+// target share the one cleared part.
+func TestAReferenceThroughASharedPartClearsEachPartOnce(t *testing.T) {
+	ctx := context.Background()
+	f := newRefFixture(t)
+	rows := []refMemberRow{{ID: "c0", PartID: "c"}, {ID: "c1", PartID: "c"}, {ID: "c2", PartID: "c"}, {ID: "c3", PartID: "c"}}
+	mustCreate(t, f.db, rows)
+	refs := make([]Ref, 0, len(rows))
+	for _, r := range rows {
+		refs = append(refs, Ref{Kind: "member", ID: r.ID})
+	}
+	if err := f.s.Refresh(ctx, refs); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "target", ID: "t1", Remove: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.partClears.Load(); got != 2 {
+		t.Fatalf("part clears = %d, want two: one for part a and one for part c, shared by nine members", got)
+	}
+	var cleared *refPart
+	for _, r := range rows {
+		m, ok := f.members.Get(r.ID)
+		if !ok {
+			t.Fatalf("member %s is gone, want it kept: its part still names t2", r.ID)
+		}
+		if strings.Join(m.Part.Targets, ",") != "t2" {
+			t.Fatalf("member %s holds part %+v, want it naming only t2", r.ID, m.Part)
+		}
+		if cleared == nil {
+			cleared = m.Part
+		} else if m.Part != cleared {
+			t.Fatalf("member %s holds its own cleared part, want the one every member on part c shares", r.ID)
+		}
+	}
+	if cleared == refParts["c"] || strings.Join(refParts["c"].Targets, ",") != "t1,t2" {
+		t.Fatal("the clear changed the shared part in place, want a new part")
+	}
+	for i := 0; i < 10; i += 2 {
+		if m, ok := f.members.Get("m" + string(rune('0'+i))); ok {
+			t.Fatalf("member %s = %+v, want it removed: its part named only t1", m.ID, m)
+		}
+	}
+}
+
+// rowClientRow, rowToolRow, rowGrantRow and rowNoteRow are the schema of the row ID tests: a client
+// has a row ID that a client created again under the same ID never reuses, a tool belongs to its
+// client, a grant lists clients by ID and row ID, kept as comma-separated id@row pairs, and a note
+// names its client.
+type rowClientRow struct {
+	ID    string `gorm:"primaryKey"`
+	RowID string
+}
+
+// TableName names the clients table.
+func (rowClientRow) TableName() string { return "row_clients" }
+
+type rowToolRow struct {
+	ID       string `gorm:"primaryKey"`
+	ClientID string
+}
+
+// TableName names the tools table.
+func (rowToolRow) TableName() string { return "row_tools" }
+
+type rowGrantRow struct {
+	ID      string `gorm:"primaryKey"`
+	Entries string
+}
+
+// TableName names the grants table.
+func (rowGrantRow) TableName() string { return "row_grants" }
+
+type rowNoteRow struct {
+	ID       string `gorm:"primaryKey"`
+	ClientID string
+}
+
+// TableName names the notes table.
+func (rowNoteRow) TableName() string { return "row_notes" }
+
+// rowClient, rowTool, rowGrant and rowNote are the records the rows build; rowEntry is one client a
+// grant lists.
+type rowClient struct{ ID, RowID string }
+
+type rowTool struct{ ID, ClientID string }
+
+type rowEntry struct{ ClientID, RowID string }
+
+type rowGrant struct {
+	ID      string
+	Entries []rowEntry
+}
+
+type rowNote struct{ ID, ClientID string }
+
+// buildRowGrant builds a grant from its row: no entries for an empty column.
+func buildRowGrant(r rowGrantRow) *rowGrant {
+	g := &rowGrant{ID: r.ID}
+	if r.Entries == "" {
+		return g
+	}
+	for _, pair := range strings.Split(r.Entries, ",") {
+		id, row, _ := strings.Cut(pair, "@")
+		g.Entries = append(g.Entries, rowEntry{ClientID: id, RowID: row})
+	}
+	return g
+}
+
+// rowFixture is a store whose clients declare row IDs (RowID): tools are their children (ChildOf,
+// Cascade), grants name them by ID and row ID (References, SetNull) and notes name them through an
+// index (ReferencesByIndex, Cascade). It records every Removed a grant's clear is given.
+type rowFixture struct {
+	db         *gorm.DB
+	s          *Store
+	clients    *Collection[rowClient]
+	tools      *Collection[rowTool]
+	grants     *Collection[rowGrant]
+	notes      *Collection[rowNote]
+	grantReads atomic.Int32 // calls to the grants ByID read
+
+	mu      sync.Mutex
+	removed []Removed // every Removed a grant's clear was given
+}
+
+// grantWithoutClient drops the entries of g naming the removed client's row, as the client's delete
+// deletes the grant rows of that row; an entry naming another row of the client is a grant of a
+// client created again under the same ID, and stays. g itself when no entry goes.
+func (f *rowFixture) grantWithoutClient(g *rowGrant, removed Removed) (*rowGrant, []Ref) {
+	f.mu.Lock()
+	f.removed = append(f.removed, removed)
+	f.mu.Unlock()
+	names := func(e rowEntry) bool {
+		return e.ClientID == removed.ID && (removed.RowID == "" || e.RowID == "" || e.RowID == removed.RowID)
+	}
+	if !slices.ContainsFunc(g.Entries, names) {
+		return g, nil
+	}
+	next := *g
+	next.Entries = slices.DeleteFunc(slices.Clone(g.Entries), names)
+	if len(next.Entries) == 0 {
+		next.Entries = nil
+	}
+	return &next, nil
+}
+
+// clearsGiven returns the Removed every grant clear was given since the last call, and forgets them.
+func (f *rowFixture) clearsGiven() []Removed {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := f.removed
+	f.removed = nil
+	return out
+}
+
+// newRowFixture registers clients, tools, grants and notes over a fresh database and loads it:
+// client c1 on row 7 with tool k1 and note n1, client c2 on row 3 with tool k2, and grants h1 of
+// c1's row 7 and c2's row 3, h2 of a row 8 of c1, and h3 of c2's row 3.
+func newRowFixture(t *testing.T) *rowFixture {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := db.AutoMigrate(&rowClientRow{}, &rowToolRow{}, &rowGrantRow{}, &rowNoteRow{}); err != nil {
+		t.Fatal(err)
+	}
+	f := &rowFixture{db: db, s: newStore()}
+	t.Cleanup(f.s.Close)
+	if f.clients, err = f.s.Register(Kind("client"), nil,
+		rowLoader(func(c *rowClient) string { return c.ID }, func(r rowClientRow) *rowClient { return &rowClient{ID: r.ID, RowID: r.RowID} }, nil),
+		RowID(func(c *rowClient) string { return c.RowID }),
+	); err != nil {
+		t.Fatal(err)
+	}
+	buildTool := func(r rowToolRow) *rowTool { return &rowTool{ID: r.ID, ClientID: r.ClientID} }
+	toolsOf := func(ctx context.Context, db *gorm.DB, clientIDs []string) ([]*rowTool, error) {
+		var found []rowToolRow
+		if err := db.WithContext(ctx).Where("client_id IN ?", clientIDs).Find(&found).Error; err != nil {
+			return nil, err
+		}
+		out := make([]*rowTool, 0, len(found))
+		for _, r := range found {
+			out = append(out, buildTool(r))
+		}
+		return out, nil
+	}
+	if f.tools, err = f.s.Register(Kind("tool"), []Kind{"client"},
+		rowLoader(func(k *rowTool) string { return k.ID }, buildTool, nil),
+		ChildOf(Kind("client"), func(k *rowTool) string { return k.ClientID }, toolsOf, Cascade),
+	); err != nil {
+		t.Fatal(err)
+	}
+	grantClients := func(g *rowGrant) []string {
+		out := make([]string, 0, len(g.Entries))
+		for _, e := range g.Entries {
+			out = append(out, e.ClientID)
+		}
+		return out
+	}
+	if f.grants, err = f.s.Register(Kind("grant"), []Kind{"client"},
+		rowLoader(func(g *rowGrant) string { return g.ID }, buildRowGrant, func() error {
+			f.grantReads.Add(1)
+			return nil
+		}),
+		References(Kind("client"), grantClients, SetNull(f.grantWithoutClient)),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if f.notes, err = f.s.Register(Kind("row_note"), []Kind{"client"},
+		rowLoader(func(n *rowNote) string { return n.ID }, func(r rowNoteRow) *rowNote { return &rowNote{ID: r.ID, ClientID: r.ClientID} }, nil),
+		MultiIndex("by_client", func(n *rowNote) []string { return []string{n.ClientID} }),
+		ReferencesByIndex[rowNote](Kind("client"), "by_client", nil, Cascade),
+	); err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, db, []rowClientRow{{ID: "c1", RowID: "7"}, {ID: "c2", RowID: "3"}})
+	mustCreate(t, db, []rowToolRow{{ID: "k1", ClientID: "c1"}, {ID: "k2", ClientID: "c2"}})
+	mustCreate(t, db, []rowGrantRow{{ID: "h1", Entries: "c1@7,c2@3"}, {ID: "h2", Entries: "c1@8"}, {ID: "h3", Entries: "c2@3"}})
+	mustCreate(t, db, &rowNoteRow{ID: "n1", ClientID: "c1"})
+	if err := f.s.LoadAll(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
+	f.grantReads.Store(0)
+	return f
+}
+
+// entriesOf returns grant id's entries as id@row pairs, and whether the grant is held.
+func (f *rowFixture) entriesOf(id string) (string, bool) {
+	g, ok := f.grants.Get(id)
+	if !ok {
+		return "", false
+	}
+	pairs := make([]string, 0, len(g.Entries))
+	for _, e := range g.Entries {
+		pairs = append(pairs, e.ClientID+"@"+e.RowID)
+	}
+	return strings.Join(pairs, ","), true
+}
+
+// TestARemoveRefForAnotherRowLeavesTheHeldRecordAndClearsOnlyThatRow removes a client by a row ID
+// other than the one memory holds for it: the client, its tool and the note naming it stay, and only
+// the grant of the named row is cleared, with that row in Removed. A Remove ref naming no row ID
+// then takes the held record's, so the clear is given the held row, and the client goes with its
+// tool and note.
+func TestARemoveRefForAnotherRowLeavesTheHeldRecordAndClearsOnlyThatRow(t *testing.T) {
+	ctx := context.Background()
+	f := newRowFixture(t)
+	c1, _ := f.clients.Get("c1")
+	h1, _ := f.grants.Get("h1")
+
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "client", ID: "c1", Remove: true, RowID: "8"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := f.clients.Get("c1"); !ok || got != c1 {
+		t.Fatalf("c1 = %+v, %v; want the held record on row 7 left as it was", got, ok)
+	}
+	if _, ok := f.tools.Get("k1"); !ok {
+		t.Fatal("k1, a Cascade child of the held c1, was removed")
+	}
+	if _, ok := f.notes.Get("n1"); !ok {
+		t.Fatal("n1, which names the held c1 through a Cascade reference, was removed")
+	}
+	if entries, ok := f.entriesOf("h2"); !ok || entries != "" {
+		t.Fatalf("h2 = %q, %v; want it kept with its grant of c1's row 8 cleared", entries, ok)
+	}
+	if got, _ := f.grants.Get("h1"); got != h1 {
+		t.Fatalf("h1 = %+v, want the grant of c1's row 7 left as it was", got)
+	}
+	if got := f.clearsGiven(); !slices.Contains(got, Removed{Kind: "client", ID: "c1", RowID: "8"}) || slices.ContainsFunc(got, func(r Removed) bool { return r.RowID != "8" }) {
+		t.Fatalf("the clears were given %+v, want c1's row 8 only", got)
+	}
+
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "client", ID: "c1", Remove: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.clients.Get("c1"); ok {
+		t.Fatal("c1 is still held after a Remove ref naming no row ID")
+	}
+	if _, ok := f.tools.Get("k1"); ok {
+		t.Fatal("k1 is still held after its client's removal")
+	}
+	if _, ok := f.notes.Get("n1"); ok {
+		t.Fatal("n1 is still held after the removal of the client it names")
+	}
+	if entries, _ := f.entriesOf("h1"); entries != "c2@3" {
+		t.Fatalf("h1 = %q, want only its grant of c2 left", entries)
+	}
+	if got := f.clearsGiven(); !slices.Equal(got, []Removed{{Kind: "client", ID: "c1", RowID: "7"}}) {
+		t.Fatalf("the clears were given %+v, want c1 with the held record's row 7", got)
+	}
+	if n := f.grantReads.Load(); n != 0 {
+		t.Fatalf("grant reads = %d, want none", n)
+	}
+}
+
+// TestARefreshThatReadsARecordOnAnotherRowReadsTheRecordsNamingItAgain refreshes a client whose row
+// was deleted and created again under the same ID, after memory already read a note created for the
+// new client: the records naming the client are read again rather than cleared, so a grant of the
+// old row loses it, a grant of the new row stays, the note of the old client goes, the note of the
+// new one stays (it names the client by ID alone, like the old one), and the client's tools are read
+// again under the new row.
+func TestARefreshThatReadsARecordOnAnotherRowReadsTheRecordsNamingItAgain(t *testing.T) {
+	ctx := context.Background()
+	f := newRowFixture(t)
+	if err := f.db.Model(&rowClientRow{}).Where("id = ?", "c1").Update("row_id", "8").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Delete(&rowToolRow{ID: "k1"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Delete(&rowNoteRow{ID: "n1"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Model(&rowGrantRow{}).Where("id = ?", "h1").Update("entries", "c2@3").Error; err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, f.db, &rowToolRow{ID: "k3", ClientID: "c1"})
+	mustCreate(t, f.db, &rowNoteRow{ID: "n2", ClientID: "c1"})
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "row_note", ID: "n2"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := f.s.Refresh(ctx, []Ref{{Kind: "client", ID: "c1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if c, ok := f.clients.Get("c1"); !ok || c.RowID != "8" {
+		t.Fatalf("c1 = %+v, %v; want the record on row 8", c, ok)
+	}
+	if entries, _ := f.entriesOf("h1"); entries != "c2@3" {
+		t.Fatalf("h1 = %q, want its grant of c1's old row 7 gone", entries)
+	}
+	if entries, _ := f.entriesOf("h2"); entries != "c1@8" {
+		t.Fatalf("h2 = %q, want its grant of c1's new row 8 kept", entries)
+	}
+	if _, ok := f.notes.Get("n1"); ok {
+		t.Fatal("n1, the old client's note, is still held")
+	}
+	if _, ok := f.notes.Get("n2"); !ok {
+		t.Fatal("n2, the note of the client created again, was removed")
+	}
+	if _, ok := f.tools.Get("k1"); ok {
+		t.Fatal("k1, the old row's tool, is still held")
+	}
+	if k, ok := f.tools.Get("k3"); !ok || k.ClientID != "c1" {
+		t.Fatalf("k3 = %+v, %v; want the new row's tool read under c1", k, ok)
+	}
+	if got := f.clearsGiven(); len(got) != 0 {
+		t.Fatalf("the clears were given %+v, want none: the records naming c1 are read again", got)
+	}
+}
+
+// TestARefreshThatFindsARecordGoneClearsTheRecordsNamingItWithItsRowID refreshes a client whose row
+// is gone: the client goes with its tool, and the grants naming it are cleared in memory with no
+// read, their clear given the row ID memory held for the client.
+func TestARefreshThatFindsARecordGoneClearsTheRecordsNamingItWithItsRowID(t *testing.T) {
+	f := newRowFixture(t)
+	if err := f.db.Delete(&rowToolRow{ID: "k2"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Delete(&rowClientRow{ID: "c2"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.s.Refresh(context.Background(), []Ref{{Kind: "client", ID: "c2"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.clients.Get("c2"); ok {
+		t.Fatal("c2, whose row is gone, is still held")
+	}
+	if _, ok := f.tools.Get("k2"); ok {
+		t.Fatal("k2 is still held after its client was found gone")
+	}
+	if entries, _ := f.entriesOf("h1"); entries != "c1@7" {
+		t.Fatalf("h1 = %q, want its grant of c2 cleared", entries)
+	}
+	if entries, ok := f.entriesOf("h3"); !ok || entries != "" {
+		t.Fatalf("h3 = %q, %v; want it kept with its grant of c2 cleared", entries, ok)
+	}
+	if got := f.clearsGiven(); len(got) == 0 || slices.ContainsFunc(got, func(r Removed) bool { return r != Removed{Kind: "client", ID: "c2", RowID: "3"} }) {
+		t.Fatalf("the clears were given %+v, want c2 with the row 3 memory held", got)
+	}
+	if n := f.grantReads.Load(); n != 0 {
+		t.Fatalf("grant reads = %d, want none", n)
+	}
+}
+
+// refPairRow is a record naming one target and one note, each through its own SetNull reference.
+type refPairRow struct {
+	ID       string `gorm:"primaryKey"`
+	TargetID string
+	NoteID   string
+}
+
+// TableName names the pairs table.
+func (refPairRow) TableName() string { return "pairs" }
+
+// TestARefreshClearsARecordOfEveryParentKindItFindsGone checks that a refresh that finds a target
+// and a note gone clears both from a record naming them, as their deletes left its row, whichever
+// kind's clear runs first.
+func TestARefreshClearsARecordOfEveryParentKindItFindsGone(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := db.AutoMigrate(&refTargetRow{}, &refNoteRow{}, &refPairRow{}); err != nil {
+		t.Fatal(err)
+	}
+	s := newStore()
+	t.Cleanup(s.Close)
+	if _, err := s.Register(Kind("target"), nil, rowLoader(func(t *refTarget) string { return t.ID }, func(r refTargetRow) *refTarget { return &refTarget{ID: r.ID} }, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Register(Kind("note"), nil, rowLoader(noteID, buildNote, nil)); err != nil {
+		t.Fatal(err)
+	}
+	pairs, err := s.Register(Kind("pair"), []Kind{"target", "note"},
+		rowLoader(func(p *refPairRow) string { return p.ID }, func(r refPairRow) *refPairRow { return &r }, nil),
+		References(Kind("target"), func(p *refPairRow) []string { return []string{p.TargetID} }, SetNull(func(p *refPairRow, removed Removed) (*refPairRow, []Ref) {
+			next := *p
+			next.TargetID = ""
+			return &next, nil
+		})),
+		References(Kind("note"), func(p *refPairRow) []string { return []string{p.NoteID} }, SetNull(func(p *refPairRow, removed Removed) (*refPairRow, []Ref) {
+			next := *p
+			next.NoteID = ""
+			return &next, nil
+		})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustCreate(t, db, []refTargetRow{{ID: "t1"}})
+	mustCreate(t, db, []refNoteRow{{ID: "n1"}})
+	mustCreate(t, db, []refPairRow{{ID: "p1", TargetID: "t1", NoteID: "n1"}})
+	ctx := context.Background()
+	if err := s.LoadAll(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Delete(&refTargetRow{ID: "t1"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Delete(&refNoteRow{ID: "n1"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&refPairRow{ID: "p1"}).Updates(map[string]any{"target_id": "", "note_id": ""}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Refresh(ctx, []Ref{{Kind: "target", ID: "t1"}, {Kind: "note", ID: "n1"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := pairs.Get("p1")
+	if !ok {
+		t.Fatal("the pair is gone")
+	}
+	if *got != (refPairRow{ID: "p1"}) {
+		t.Fatalf("pair = %+v, want both references cleared", *got)
 	}
 }
