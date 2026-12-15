@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -595,9 +596,9 @@ func resetConnection(w http.ResponseWriter) {
 	}
 }
 
-func connectReplayUpstream(t *testing.T, u *replayUpstream) *MCPManager {
+func connectReplayUpstream(t *testing.T, u *replayUpstream, logger schemas.Logger) *MCPManager {
 	t.Helper()
-	m := NewMCPManager(context.Background(), schemas.MCPConfig{}, newTestAccount(), nil, &MockLogger{}, nil)
+	m := NewMCPManager(context.Background(), schemas.MCPConfig{}, newTestAccount(), nil, logger, nil)
 	t.Cleanup(func() { _ = m.Cleanup() })
 	config := newRecoveryClientConfig("client-replay", "replay", u.server.URL)
 	config.NeedsSessionStickiness = nil
@@ -634,7 +635,7 @@ func TestExecuteTool_TransientFailureReplaysOnlyAReplaySafeTool(t *testing.T) {
 		for _, tool := range tools {
 			t.Run(failure.name+"/"+tool.name, func(t *testing.T) {
 				u := newReplayUpstream(t, tool.annotations, 1, failure.loseResponse)
-				m := connectReplayUpstream(t, u)
+				m := connectReplayUpstream(t, u, &MockLogger{})
 
 				msg, bErr := executeEchoTool(m, "replay-append")
 
@@ -661,7 +662,7 @@ func TestExecuteTool_TransientFailureReplaysOnlyAReplaySafeTool(t *testing.T) {
 // idempotent hint, it is not sent again, and the last attempt's error says the tool may have run.
 func TestExecuteTool_ReplayStopsWhenTheToolIsNoLongerReplaySafe(t *testing.T) {
 	u := newReplayUpstream(t, mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, 10, answerServiceUnavailable)
-	m := connectReplayUpstream(t, u)
+	m := connectReplayUpstream(t, u, &MockLogger{})
 	u.onCall = func(call int32) {
 		if call != 1 {
 			return
@@ -683,11 +684,49 @@ func TestExecuteTool_ReplayStopsWhenTheToolIsNoLongerReplaySafe(t *testing.T) {
 	assert.Contains(t, bErr.GetErrorString(), "the tool may have run")
 }
 
+// retryLogger runs onRetry when ExecuteWithRetry logs that it will retry, which is after the failed
+// attempt was classified and before the backoff.
+type retryLogger struct {
+	MockLogger
+	onRetry func()
+}
+
+func (l *retryLogger) Debug(msg string, args ...any) {
+	if strings.Contains(msg, "retrying after") && l.onRetry != nil {
+		l.onRetry()
+	}
+}
+
+// TestExecuteTool_ReplayStopsWhenTheToolStopsBeingReplaySafeDuringTheBackoff: the annotations are
+// read again right before the repeated attempt, so a change during the backoff stops it, and the last
+// attempt's error says the tool may have run.
+func TestExecuteTool_ReplayStopsWhenTheToolStopsBeingReplaySafeDuringTheBackoff(t *testing.T) {
+	u := newReplayUpstream(t, mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, 10, answerServiceUnavailable)
+	logger := &retryLogger{}
+	m := connectReplayUpstream(t, u, logger)
+	logger.onRetry = func() {
+		tools := m.GetToolsForClient(context.Background(), "client-replay")
+		tool, ok := tools["replay-append"]
+		if !assert.True(t, ok, "discovered tools: %v", slices.Collect(maps.Keys(tools))) {
+			return
+		}
+		tool.Annotations = nil
+		m.SetClientDiscovery("client-replay", &schemas.MCPDiscovery{Tools: map[string]schemas.ChatTool{"replay-append": tool}})
+	}
+
+	_, bErr := executeEchoTool(m, "replay-append")
+
+	require.NotNil(t, bErr)
+	assert.Equal(t, int32(1), u.calls.Load(), "the attempt after the backoff is not sent")
+	assert.Contains(t, bErr.GetErrorString(), "status 503")
+	assert.Contains(t, bErr.GetErrorString(), "the tool may have run")
+}
+
 // TestExecuteTool_ReplaySafeToolKeepsTheRetryBudget: a replay-safe tool still gets only
 // ToolCallRetryConfig's retries, not one per failure.
 func TestExecuteTool_ReplaySafeToolKeepsTheRetryBudget(t *testing.T) {
 	u := newReplayUpstream(t, mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, 10, answerServiceUnavailable)
-	m := connectReplayUpstream(t, u)
+	m := connectReplayUpstream(t, u, &MockLogger{})
 
 	_, bErr := executeEchoTool(m, "replay-append")
 

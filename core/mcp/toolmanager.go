@@ -1009,31 +1009,36 @@ func (m *ToolsManager) executeToolInternal(
 	replaySafe := toolCallReplaySafe(cachedTool)
 	retryConfig := toolCallRetryConfig(cachedTool)
 	// A replay-safe tool is sent again only while the client still serves it as one: its annotations
-	// are read from the client's discovery before each repeated attempt, and when they no longer allow
-	// a replay, the last attempt's error is returned.
+	// are read from the client's discovery when a failed attempt is classified and again right before
+	// the repeated attempt, after the backoff. When they no longer allow a replay, the attempt is not
+	// sent and the last attempt's error is returned.
+	checkReplay := replaySafe && m.clientManager != nil && executionConfig != nil
 	replayRevoked := false
-	if replaySafe && m.clientManager != nil && executionConfig != nil {
+	replayAllowed := func(err error) bool {
+		if isUnsentToolCallError(err) {
+			return true
+		}
+		current, ok := m.clientManager.GetToolsForClient(ctx, executionConfig.ID)[toolName]
+		replayRevoked = !ok || !toolCallReplaySafe(&current)
+		return !replayRevoked
+	}
+	if checkReplay {
 		retryable := retryConfig.IsRetryable
 		retryConfig.IsRetryable = func(err error) bool {
-			if !retryable(err) {
-				return false
-			}
-			if isUnsentToolCallError(err) {
-				return true
-			}
-			current, ok := m.clientManager.GetToolsForClient(ctx, executionConfig.ID)[toolName]
-			replayRevoked = !ok || !toolCallReplaySafe(&current)
-			return !replayRevoked
+			return !replayRevoked && retryable(err) && replayAllowed(err)
 		}
 	}
 	toolWait := schemas.BeginUpstreamWait(ctx)
 	var toolResponse *mcp.CallToolResult
+	var lastErr error
 	callErr := ExecuteWithRetry(
 		toolCtx,
 		func() error {
-			var err error
-			toolResponse, err = CallUpstreamTool(toolCtx, clientConn, callRequest, true)
-			return err
+			if checkReplay && lastErr != nil && !replayAllowed(lastErr) {
+				return lastErr
+			}
+			toolResponse, lastErr = CallUpstreamTool(toolCtx, clientConn, callRequest, true)
+			return lastErr
 		},
 		retryConfig,
 		m.logger,
