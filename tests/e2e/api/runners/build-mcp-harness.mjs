@@ -9855,6 +9855,9 @@ const gwToolError = (noted) => A.custom(`isError true; the text ${noted ? "says"
   "pm.expect(text, 'text').to.include('status 503');",
   `pm.expect(text.indexOf(${lit(MAY_HAVE_RUN)}) !== -1, 'text: ' + text).to.equal(${noted});`,
 ]);
+// fail30Declared: both model requests declare plain and setter, so a tool left out of the declarations for its
+// annotations fails the case.
+const fail30Declared = [0, 1].flatMap((i) => [toolsInclude(i, "fail30-plain"), toolsInclude(i, "fail30-setter")]);
 const FAIL30 = folder("FAIL-30 Every surface retries a call that may have run only for a read-only or idempotent tool", `Setup: fleet server fail30 serving plain (no annotations) and setter (destructiveHint true, idempotentHint true); an HTTP client fail30 on it, auth none, per call, tools_to_execute and tools_to_auto_execute [\"*\"], and an SSE client fail30s on it, tools_to_execute [\"*\"]; fail30 answers every tools/call, or only the next one, with 503; ${LLM_TEXT}. Each model scenario calls one fail30 tool with id t1 in turn 1 and answers "done" in turn 2.`, [
   ...serveTools("FAIL-30", "fail30", [{ name: "plain" }, { name: "setter", annotations: { destructiveHint: true, idempotentHint: true } }], "plain and setter (idempotent)"),
   createClient("FAIL-30", httpClient("fail30-c", "fail30", "fail30", { tools_to_execute: ["*"], tools_to_auto_execute: ["*"] })),
@@ -9880,14 +9883,14 @@ const FAIL30 = folder("FAIL-30 Every surface retries a call that may have run on
   llmScript("FAIL-30", "fail30-chat-plain", { turns: [{ tool_calls: [llmCall("t1", "fail30-plain")] }, { text: "done" }] }),
   resetCounters("FAIL-30", "fail30"),
   infPost("FAIL-30", "chat: the model calls plain", "/v1/chat/completions", chatBody("fail30-chat-plain"), [A.status(200), chatContent("done")]),
-  llmCaptured("FAIL-30", "chat: turn 2 has t1's error, saying the tool may have run", "fail30-chat-plain", [reqCount(2), A.custom("t1's tool message says the tool may have run", [REQS, TOOL_MSGS(1),
+  llmCaptured("FAIL-30", "chat: both turns declare plain and setter; turn 2 has t1's error, saying the tool may have run", "fail30-chat-plain", [reqCount(2), ...fail30Declared, A.custom("t1's tool message says the tool may have run", [REQS, TOOL_MSGS(1),
     "pm.expect(tm.t1, JSON.stringify(reqs[1].json.messages)).to.include('status 503');",
     `pm.expect(tm.t1).to.include(${lit(MAY_HAVE_RUN)});`])]),
   fail30Sent(1, "chat plain"),
   FAIL30_503(true), resetCounters("FAIL-30", "fail30"),
   llmScript("FAIL-30", "fail30-chat-setter", { turns: [{ tool_calls: [llmCall("t1", "fail30-setter")] }, { text: "done" }] }),
   infPost("FAIL-30", "chat: the model calls setter, whose retry succeeds", "/v1/chat/completions", chatBody("fail30-chat-setter"), [A.status(200), chatContent("done")]),
-  llmCaptured("FAIL-30", "chat: turn 2 has setter's result for t1", "fail30-chat-setter", [reqCount(2), A.custom("t1's tool message is setter's result", [REQS, TOOL_MSGS(1),
+  llmCaptured("FAIL-30", "chat: both turns declare plain and setter; turn 2 has setter's result for t1", "fail30-chat-setter", [reqCount(2), ...fail30Declared, A.custom("t1's tool message is setter's result", [REQS, TOOL_MSGS(1),
     `pm.expect(tm.t1, JSON.stringify(reqs[1].json.messages)).to.equal(${lit(`setter:${JSON.stringify({ text: "hi" })}`)});`])]),
   mockGet("FAIL-30", "fail30", "chat setter was sent twice and ran once", [methodIs("tools/call", 2), callsIs("setter", 1)]),
 
@@ -9899,7 +9902,7 @@ const FAIL30 = folder("FAIL-30 Every surface retries a call that may have run on
     "pm.expect(out.map(function (o) { return o.type; }), 'body: ' + pm.response.text()).to.eql(['message']);",
     "pm.expect(out[0].content[0].text).to.equal('done');",
   ])]),
-  llmCaptured("FAIL-30", "Responses: turn 2's function_call_output for t1 says the tool may have run", "fail30-resp-plain", [reqCount(2), A.custom("t1's function_call_output says the tool may have run", [REQS,
+  llmCaptured("FAIL-30", "Responses: both turns declare plain and setter; turn 2's function_call_output for t1 says the tool may have run", "fail30-resp-plain", [reqCount(2), ...fail30Declared, A.custom("t1's function_call_output says the tool may have run", [REQS,
     "var outs = (reqs[1].json.input || []).filter(function (i) { return i.type === 'function_call_output' && i.call_id === 't1'; });",
     "pm.expect(outs.length, JSON.stringify(reqs[1].json.input)).to.equal(1);",
     "var text = typeof outs[0].output === 'string' ? outs[0].output : JSON.stringify(outs[0].output);",
