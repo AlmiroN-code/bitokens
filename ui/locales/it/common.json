@@ -252,9 +252,9 @@
 		"toggle": "Cambia tema"
 	},
 	"trialBanner": {
-		"expired": "La tua prova di Bifrost Enterprise è scaduta. <link0>Contattaci</link0> se hai bisogno di assistenza.",
-		"expiresIn_one": "La tua prova di Bifrost Enterprise scade tra {{count}} giorno. <link0>Contattaci</link0> se hai bisogno di assistenza.",
-		"expiresIn_other": "La tua prova di Bifrost Enterprise scade tra {{count}} giorni. <link0>Contattaci</link0> se hai bisogno di assistenza.",
+		"expired": "La tua prova di biTokens Enterprise è scaduta. <link0>Contattaci</link0> se hai bisogno di assistenza.",
+		"expiresIn_one": "La tua prova di biTokens Enterprise scade tra {{count}} giorno. <link0>Contattaci</link0> se hai bisogno di assistenza.",
+		"expiresIn_other": "La tua prova di biTokens Enterprise scade tra {{count}} giorni. <link0>Contattaci</link0> se hai bisogno di assistenza.",
 		"expiredSubject": "Ho bisogno di aiuto con la mia prova Enterprise scaduta",
 		"extendSubject": "Ho bisogno di aiuto per prorogare la mia prova Enterprise"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "Lo scope ID è obbligatorio quando l'ambito non è globale",
 		"additionalBudgetMustBeGreaterThan0": "Il budget aggiuntivo deve essere maggiore di 0.",
 		"resetCyclesMustBeAPositiveWholeNumber": "I cicli di reimpostazione devono essere un numero intero positivo.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Inserisci il token di configurazione impostato per questa istanza di Bifrost",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Inserisci il token di configurazione impostato per questa istanza di biTokens",
 		"giveTheFeedAName": "Assegna un nome al feed",
 		"nameMustBe120CharactersOrFewer": "Il nome può contenere al massimo 120 caratteri",
 		"descriptionMustBe200CharactersOrFewer": "La descrizione deve essere di 200 caratteri o meno",

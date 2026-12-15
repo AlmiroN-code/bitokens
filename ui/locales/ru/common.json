@@ -268,13 +268,13 @@
 		"toggle": "Переключить тему"
 	},
 	"trialBanner": {
-		"expired": "Срок действия пробной версии Bifrost Enterprise истёк. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
-		"expiresIn_one": "Пробная версия Bifrost Enterprise истекает через {{count}} день. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
-		"expiresIn_other": "Пробная версия Bifrost Enterprise истекает через {{count}} дней. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
+		"expired": "Срок действия пробной версии biTokens Enterprise истёк. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
+		"expiresIn_one": "Пробная версия biTokens Enterprise истекает через {{count}} день. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
+		"expiresIn_other": "Пробная версия biTokens Enterprise истекает через {{count}} дней. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
 		"expiredSubject": "Нужна помощь с истёкшей корпоративной пробной версией",
 		"extendSubject": "Нужна помощь с продлением корпоративной пробной версии",
-		"expiresIn_few": "Пробная версия Bifrost Enterprise истекает через {{count}} дня. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
-		"expiresIn_many": "Пробная версия Bifrost Enterprise истекает через {{count}} дней. Если вам нужна помощь, <link0>свяжитесь с нами</link0>."
+		"expiresIn_few": "Пробная версия biTokens Enterprise истекает через {{count}} дня. Если вам нужна помощь, <link0>свяжитесь с нами</link0>.",
+		"expiresIn_many": "Пробная версия biTokens Enterprise истекает через {{count}} дней. Если вам нужна помощь, <link0>свяжитесь с нами</link0>."
 	},
 	"calendarAlignedLabel": "{{label}} (календарный)",
 	"resetsWhen": "Сброс {{when}}",
@@ -536,7 +536,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "Если область действия не глобальная, необходимо указать ID области",
 		"additionalBudgetMustBeGreaterThan0": "Дополнительный бюджет должен быть больше 0.",
 		"resetCyclesMustBeAPositiveWholeNumber": "Число циклов сброса должно быть положительным целым числом.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Введите токен настройки, заданный для этого экземпляра Bifrost",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Введите токен настройки, заданный для этого экземпляра biTokens",
 		"giveTheFeedAName": "Укажите название ленты",
 		"nameMustBe120CharactersOrFewer": "Название должно содержать не более 120 символов",
 		"descriptionMustBe200CharactersOrFewer": "Описание должно содержать не более 200 символов",

@@ -1,6 +1,6 @@
 {
 	"title": "Anmelden",
-	"subtitle": "Bei Bifrost anmelden",
+	"subtitle": "Bei biTokens anmelden",
 	"welcomeBack": "Willkommen zurück",
 	"welcomeSubtitle": "Melde dich bei deinem Konto an, um fortzufahren",
 	"username": "Benutzername",
@@ -24,17 +24,17 @@
 		"linkUnavailableBody": "Dieser Autorisierungslink ist möglicherweise abgelaufen oder wurde bereits verwendet. Starte die Verbindung von deinem MCP-Client aus neu, um einen neuen Link zu erhalten.",
 		"mcpClient": "MCP-Client",
 		"wantsToConnect": "{{name}} möchte eine Verbindung herstellen",
-		"chooseIdentity": "Wähle aus, wie du dich gegenüber Bifrost identifizieren möchtest",
+		"chooseIdentity": "Wähle aus, wie du dich gegenüber biTokens identifizieren möchtest",
 		"noAuthOptions": "Keine Authentifizierungsoptionen verfügbar",
 		"restartFromMcp": "Starte die Verbindung von deinem MCP-Client aus neu.",
 		"signedInAccount": "Angemeldetes Konto",
 		"connecting": "Verbinden…",
 		"continueAs": "Weiter als {{name}}",
 		"signInWithAccount": "Mit deinem Konto anmelden",
-		"requiresDashboard": "Erfordert ein Bifrost-Dashboard-Konto",
+		"requiresDashboard": "Erfordert ein biTokens-Dashboard-Konto",
 		"signInToContinue": "Melde dich an, um fortzufahren",
 		"virtualKey": "Virtueller Schlüssel",
-		"useVirtualKey": "Verwende einen virtuellen Schlüssel aus deinem Bifrost-Workspace",
+		"useVirtualKey": "Verwende einen virtuellen Schlüssel aus deinem biTokens-Workspace",
 		"vkPlaceholder": "sk-bf-…",
 		"connectWithKey": "Mit Schlüssel verbinden",
 		"keyLinkedHint": "Wenn dieser Schlüssel mit einem Benutzerkonto verknüpft ist, wirst du aufgefordert, dich anzumelden, um deine Identität zu bestätigen.",
@@ -54,18 +54,18 @@
 		"deviceCodeLabel": "Code aus deinem Terminal",
 		"deviceCodeEnter": "Gib den Code ein, der in deinem Terminal angezeigt wird",
 		"denyButton": "Das war ich nicht - ablehnen",
-		"signInRedirectBody": "Diese Autorisierung erfordert ein angemeldetes Bifrost-Konto. Du wirst zur Anmeldung weitergeleitet, danach kehrst du direkt hierher zurück.",
-		"signInToBifrost": "Bei Bifrost anmelden"
+		"signInRedirectBody": "Diese Autorisierung erfordert ein angemeldetes biTokens-Konto. Du wirst zur Anmeldung weitergeleitet, danach kehrst du direkt hierher zurück.",
+		"signInToBifrost": "Bei biTokens anmelden"
 	},
 	"setup": {
-		"instructionsIntro": "Das Setup-Token ist ein Secret, das der Betreiber auf dem Server festlegt. Lege es auf eine von zwei Arten fest und starte Bifrost anschließend neu:",
+		"instructionsIntro": "Das Setup-Token ist ein Secret, das der Betreiber auf dem Server festlegt. Lege es auf eine von zwei Arten fest und starte biTokens anschließend neu:",
 		"instructionsEnv": "Setze die Umgebungsvariable <code>BIFROST_SETUP_TOKEN</code>.",
 		"instructionsConfig": "Füge <code>setup_token</code> auf oberster Ebene von <code>config.json</code> hinzu. Es akzeptiert einen Literalwert, eine <code>env.VAR</code>-Referenz oder eine <code>vault.path</code>-Referenz:",
 		"instructionsHeader": "API-Clients senden denselben Wert im Header <code>{{header}}</code>. Das Token funktioniert nicht mehr, sobald die Dashboard-Authentifizierung aktiviert ist.",
-		"unreachable": "Bifrost ist nicht erreichbar. Prüfe, ob der Server läuft.",
+		"unreachable": "biTokens ist nicht erreichbar. Prüfe, ob der Server läuft.",
 		"invalidToken": "Ungültiges Setup-Token",
-		"checkFailed": "Bifrost hat bei der Prüfung des Tokens {{status}} zurückgegeben",
-		"title": "Bifrost-Einrichtung abschließen",
+		"checkFailed": "biTokens hat bei der Prüfung des Tokens {{status}} zurückgegeben",
+		"title": "biTokens-Einrichtung abschließen",
 		"description": "Die Dashboard-Authentifizierung ist nicht konfiguriert, daher ist die API gesperrt. Gib das Setup-Token ein, um fortzufahren und ein Admin-Konto zu erstellen.",
 		"tokenLabel": "Setup-Token",
 		"tokenPlaceholder": "Setup-Token eingeben",
@@ -74,7 +74,7 @@
 		"notConfigured": "Auf diesem Server ist kein Setup-Token konfiguriert, daher kann die Einrichtung noch nicht fortgesetzt werden."
 	},
 	"device": {
-		"title": "Bei Bifrost anmelden",
+		"title": "Bei biTokens anmelden",
 		"subtitle": "Prüfe, ob der Code in deinem Terminal mit dem unten angezeigten übereinstimmt.",
 		"codeLabel": "Gerätecode",
 		"checking": "Wird geprüft…",
@@ -85,7 +85,7 @@
 		"deniedBody": "Die Anmeldung wurde abgebrochen und dein Terminal wird nicht angemeldet. Du kannst dieses Fenster schließen.",
 		"verifyFailed": "Dieser Code konnte nicht überprüft werden. Starte die Anmeldung in deinem Terminal erneut.",
 		"invalidLink": "Der Anmeldelink ist keine gültige Webadresse. Prüfe die Issuer-URL-Einstellung des Gateways.",
-		"unreachable": "Bifrost ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+		"unreachable": "biTokens ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
 	},
 	"signInWith": "Sign in with {{provider}}"
 }

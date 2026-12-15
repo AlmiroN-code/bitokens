@@ -5,7 +5,7 @@
 		"bookDemo": "预约演示",
 		"bookDemoAria": "预约演示（在新标签页打开 Calendly）"
 	},
-	"unlockSharedDescription": "此功能属于 Bifrost 企业版许可证。我们很想了解你的使用场景，以及如何更好地帮助你。",
+	"unlockSharedDescription": "此功能属于 biTokens 企业版许可证。我们很想了解你的使用场景，以及如何更好地帮助你。",
 	"customers": {
 		"title": "客户",
 		"description": "管理拥有独立团队、预算与访问控制的客户账户。",
@@ -118,7 +118,7 @@
 	},
 	"plugins": {
 		"title": "插件",
-		"emptyTitle": "自定义插件用你的业务逻辑扩展 Bifrost",
+		"emptyTitle": "自定义插件用你的业务逻辑扩展 biTokens",
 		"emptyDescription": "构建并部署插件，用于自定义集成、工作流自动化与 AI 治理。",
 		"installNew": "安装新插件",
 		"installNewAria": "创建你的第一个插件",
@@ -168,14 +168,14 @@
 		"pathStar": "插件路径/URL *",
 		"namePlaceholder": "例如 my-custom-plugin",
 		"pathPlaceholder": "例如 /path/to/plugin.so 或 https://example.com/plugin.so",
-		"formInfoInstall": "通过提供 Bifrost 部署可访问的绝对文件路径或 HTTP URL 来安装自定义插件（.so）。",
+		"formInfoInstall": "通过提供 biTokens 部署可访问的绝对文件路径或 HTTP URL 来安装自定义插件（.so）。",
 		"formInfoEdit": "更新插件配置。插件名称与路径为只读。",
 		"learnMore": "详细了解自定义插件",
 		"deleteDescription": "确定要删除插件「{{name}}」吗？此操作无法撤销。",
 		"deleteFailed": "删除插件失败",
 		"sequenceTitle": "编辑插件顺序",
 		"sequenceDescription": "将插件拖到内置插件区块之上或之下，以控制执行顺序。",
-		"sequenceNote": "如果 config.json 中已配置插件顺序，重启 Bifrost 后它将优先于 UI 中配置的顺序。",
+		"sequenceNote": "如果 config.json 中已配置插件顺序，重启 biTokens 后它将优先于 UI 中配置的顺序。",
 		"saveSequence": "保存顺序",
 		"sequenceUpdated": "插件顺序已更新",
 		"builtInPlugins": "内置插件",
@@ -186,7 +186,7 @@
 		"title": "Webhook",
 		"description": "注册端点以在异步推理任务完成或失败时接收已签名通知。提交任务时在 x-bf-async-webhook 请求头中传入端点名称。",
 		"emptyTitle": "在异步任务完成时收到通知",
-		"emptyDescription": "注册 webhook 端点后，Bifrost 会在异步推理任务完成或失败时发送已签名通知，无需轮询结果。",
+		"emptyDescription": "注册 webhook 端点后，biTokens 会在异步推理任务完成或失败时发送已签名通知，无需轮询结果。",
 		"addEndpoint": "添加端点",
 		"addEndpointEmpty": "添加 Webhook 端点",
 		"actionsAria": "Webhook 操作",
@@ -241,7 +241,7 @@
 			"name": "名称",
 			"url": "URL",
 			"namePlaceholder": "例如 billing-service",
-			"urlPlaceholder": "https://example.com/hooks/bifrost",
+			"urlPlaceholder": "https://example.com/hooks/bitokens",
 			"events": "事件",
 			"includeResponse": "包含响应载荷",
 			"includeResponseHelp": "在通知中内联任务结果。过大或已过期的结果会改为以精简载荷投递。",
@@ -390,11 +390,11 @@
 	},
 	"alerting": {
 		"channelsUnlockTitle": "解锁告警渠道以主动监控",
-		"channelsUnlockDescription": "此功能属于 Bifrost 企业版许可证。配置 Slack、PagerDuty、OpsGenie 与 webhook 告警，提前应对预算与性能问题。",
+		"channelsUnlockDescription": "此功能属于 biTokens 企业版许可证。配置 Slack、PagerDuty、OpsGenie 与 webhook 告警，提前应对预算与性能问题。",
 		"rulesUnlockTitle": "解锁告警规则以主动监控",
-		"rulesUnlockDescription": "此功能属于 Bifrost 企业版许可证。定义告警规则，在预算、延迟与降级问题演变成事故前及时发现。",
+		"rulesUnlockDescription": "此功能属于 biTokens 企业版许可证。定义告警规则，在预算、延迟与降级问题演变成事故前及时发现。",
 		"historyUnlockTitle": "解锁告警历史以主动监控",
-		"historyUnlockDescription": "此功能属于 Bifrost 企业版许可证。在同一处查看告警投递结果、失败与解决事件。"
+		"historyUnlockDescription": "此功能属于 biTokens 企业版许可证。在同一处查看告警投递结果、失败与解决事件。"
 	},
 	"guardrails": {
 		"unlockTitle": "解锁护栏以提升安全"
@@ -407,7 +407,7 @@
 	},
 	"projects": {
 		"unlockTitle": "解锁项目以限定访问与支出",
-		"unlockDescription": "此功能属于 Bifrost 企业版许可证。项目由请求主动选择：它在调用方已有权限之外再授予访问，并决定花费记入谁的账本。"
+		"unlockDescription": "此功能属于 biTokens 企业版许可证。项目由请求主动选择：它在调用方已有权限之外再授予访问，并决定花费记入谁的账本。"
 	},
 	"userRankings": {
 		"unlockTitle": "解锁用户排行以获得更好可见性"
@@ -422,20 +422,20 @@
 		"datadog": "解锁原生 Datadog 数据接入以提升可观测性",
 		"bigquery": "解锁原生 BigQuery 数据接入以进行分析",
 		"kafka": "解锁原生 Kafka 日志流式传输以实现实时可观测性",
-		"kafkaDescription": "此功能属于 Bifrost 企业版许可证。将已完成的请求追踪以 JSON 流式发送到 Kafka topic，用于实时分析、告警与下游处理。",
+		"kafkaDescription": "此功能属于 biTokens 企业版许可证。将已完成的请求追踪以 JSON 流式发送到 Kafka topic，用于实时分析、告警与下游处理。",
 		"kafkaAlt": "Kafka"
 	},
 	"accessProfiles": {
 		"unlockTitle": "解锁访问配置以提升管控",
-		"unlockDescription": "此功能属于 Bifrost 企业版许可证。创建访问配置以控制对资源的访问。"
+		"unlockDescription": "此功能属于 biTokens 企业版许可证。创建访问配置以控制对资源的访问。"
 	},
 	"users": {
 		"unlockTitle": "解锁用户与用户治理",
-		"unlockDescription": "管理用户、设置每用户预算与速率限制，并以企业级治理控制访问。此功能属于 Bifrost 企业版许可证。"
+		"unlockDescription": "管理用户、设置每用户预算与速率限制，并以企业级治理控制访问。此功能属于 biTokens 企业版许可证。"
 	},
 	"businessUnits": {
 		"unlockTitle": "解锁业务单元与高级治理",
-		"unlockDescription": "通过企业级治理管理用户与业务单元。此功能属于 Bifrost 企业版许可证。"
+		"unlockDescription": "通过企业级治理管理用户与业务单元。此功能属于 biTokens 企业版许可证。"
 	},
 	"sheet": {
 		"saving": "保存中…",
@@ -662,7 +662,7 @@
 	},
 	"orgChart": {
 		"unlockTitle": "解锁组织架构图",
-		"unlockDescription": "在同一棵树中查看各业务单元、团队和用户的预算、支出、模型和工具。此功能属于 Bifrost 企业版许可证。"
+		"unlockDescription": "在同一棵树中查看各业务单元、团队和用户的预算、支出、模型和工具。此功能属于 biTokens 企业版许可证。"
 	},
 	"usage": {
 		"budgetAria": "预算用量",

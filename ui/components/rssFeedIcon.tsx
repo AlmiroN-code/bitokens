@@ -29,7 +29,7 @@ export default function RSSFeedIcon({ icon, iconUrl, feedUrl, name, size = 16, c
 	if (source.kind === "bifrost") {
 		return (
 			<span className={box} style={{ width: size, height: size }}>
-				<img alt={name} src={withBasePath(`/bifrost-icon${resolvedTheme === "dark" ? "-dark" : ""}.webp`)} className={imgClass} />
+				<img alt={name} src={withBasePath(`/bitokens-icon${resolvedTheme === "dark" ? "-dark" : ""}.png`)} className={imgClass} />
 			</span>
 		);
 	}

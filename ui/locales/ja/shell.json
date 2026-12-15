@@ -1,5 +1,5 @@
 {
-	"appName": "Bifrost",
+	"appName": "biTokens",
 	"languageEnglish": "English",
 	"languageChinese": "简体中文",
 	"nav": {
@@ -139,13 +139,13 @@
 		"devices": "エッジデバイスを管理",
 		"approvals": "アプリと MCP サーバーを承認",
 		"edgeSettings": "エッジ設定",
-		"clusterConfig": "Bifrost クラスターを管理",
+		"clusterConfig": "biTokens クラスターを管理",
 		"adaptiveRouting": "適応型ルーティングを管理",
 		"adaptiveRoutingDashboard": "適応型ルーティングの指標",
 		"adaptiveRoutingSettings": "適応型ルーティング設定",
 		"promptRepository": "プロンプトリポジトリ",
 		"skillsRepository": "スキルリポジトリ",
-		"settings": "Bifrost 設定",
+		"settings": "biTokens 設定",
 		"clientSettings": "クライアント構成設定",
 		"compatibility": "互換性変換設定",
 		"caching": "キャッシュ構成",
@@ -165,7 +165,7 @@
 		"agentSettings": "Agent Gateway の構成",
 		"orgChart": "事業部門・チーム・ユーザーごとの予算と使用状況",
 		"guardrailIncidents": "ガードレールによりブロックまたはフラグ付けされたリクエスト",
-		"cluster": "Bifrost クラスターを監視",
+		"cluster": "biTokens クラスターを監視",
 		"clusterNodes": "ノードの状態、CPU、メモリ、リクエストレート",
 		"clusterStorage": "構成・ログストアのデータベース、プール、スロークエリ",
 		"clusterIncidents": "メモリ、メッセージ配信、データベースのインシデント",
@@ -176,7 +176,7 @@
 	},
 	"home": {
 		"unlockTitle": "個人用ホームを解除",
-		"unlockDescription": "この機能は Bifrost エンタープライズライセンスの一部です。ホームでは、各ユーザー自身の利用量、キー、予算、アクセスが表示されます。"
+		"unlockDescription": "この機能は biTokens エンタープライズライセンスの一部です。ホームでは、各ユーザー自身の利用量、キー、予算、アクセスが表示されます。"
 	},
 	"commandPalette": {
 		"title": "コマンドメニュー",
@@ -262,14 +262,14 @@
 		},
 		"onboarding": {
 			"title": "セットアップチェックリストが未完了です",
-			"stepsLeft_one": "セットアップ手順が {{count}} 件残っています。完了しないと Bifrost のセットアップが脆弱なままです。",
-			"stepsLeft_other": "セットアップ手順が {{count}} 件残っています。完了しないと Bifrost のセットアップが脆弱なままです。",
+			"stepsLeft_one": "セットアップ手順が {{count}} 件残っています。完了しないと biTokens のセットアップが脆弱なままです。",
+			"stepsLeft_other": "セットアップ手順が {{count}} 件残っています。完了しないと biTokens のセットアップが脆弱なままです。",
 			"resume": "セットアップを再開"
 		},
 		"newRelease": {
 			"available": "{{name}} が利用可能になりました。",
 			"viewNotes": "リリースノートを表示",
-			"imageAlt": "Bifrost"
+			"imageAlt": "biTokens"
 		},
 		"productionSetup": {
 			"title": "本番セットアップの支援が必要ですか？",
@@ -279,7 +279,7 @@
 		},
 		"setupRequired": {
 			"title": "ダッシュボード認証が未設定です",
-			"body": "管理者アカウントを作成するまで、すべての管理 API は <code>X-Bifrost-Setup-Token</code> ヘッダーのセットアップトークンを受け付けます。",
+			"body": "管理者アカウントを作成するまで、すべての管理 API は <code>X-biTokens-Setup-Token</code> ヘッダーのセットアップトークンを受け付けます。",
 			"createAdmin": "管理者を作成",
 			"docs": "ドキュメント"
 		}
@@ -331,7 +331,7 @@
 		"description": "問題が発生しました。ページを更新してください。",
 		"reload": "再読み込み",
 		"unreachableTitle": "ダッシュボードに接続できません",
-		"unreachableDescription": "Bifrost が構成を返しませんでした。アップグレード中など、一時的な中断であることが多いです。",
+		"unreachableDescription": "biTokens が構成を返しませんでした。アップグレード中など、一時的な中断であることが多いです。",
 		"retrying": "再試行中…",
 		"retry": "再試行",
 		"dataUnaffected": "設定とデータは影響を受けていません。"
@@ -342,18 +342,18 @@
 		"goHome": "ホームへ"
 	},
 	"updating": {
-		"bannerTitle": "Bifrost をアップグレード中です",
+		"bannerTitle": "biTokens をアップグレード中です",
 		"bannerDescription": "作業を続け、アップグレード完了後に再読み込みできます。",
 		"reload": "再読み込み",
-		"screenTitle": "Bifrost をアップグレード中です",
-		"descriptionWaiting": "新しいバージョンの Bifrost を展開しています。このページを開いたままにしてください。完了すると自動で再読み込みされます。",
-		"descriptionStuck": "Bifrost はまだアップグレード中です。想定より長い場合は、管理者にお問い合わせください。",
+		"screenTitle": "biTokens をアップグレード中です",
+		"descriptionWaiting": "新しいバージョンの biTokens を展開しています。このページを開いたままにしてください。完了すると自動で再読み込みされます。",
+		"descriptionStuck": "biTokens はまだアップグレード中です。想定より長い場合は、管理者にお問い合わせください。",
 		"autoReloadPaused": "自動再読み込みを一時停止しました",
 		"waiting": "アップグレードの完了を待っています",
 		"reloadNow": "今すぐ再読み込み",
-		"screenTitleEnterprise": "Bifrost の新バージョンをロールアウト中です",
-		"descriptionWaitingEnterprise": "組織で Bifrost の新バージョンのロールアウトが選択されました。ロールアウトは 1 インスタンスずつ進行します。すべてのインスタンスで完了すると、このページは自動的に再読み込みされます。",
-		"descriptionStuckEnterprise": "ロールアウトはまだ進行中です。1 分後に再読み込みして再確認してください。解決しない場合は、Bifrost デプロイメントの管理者に連絡してください。",
+		"screenTitleEnterprise": "biTokens の新バージョンをロールアウト中です",
+		"descriptionWaitingEnterprise": "組織で biTokens の新バージョンのロールアウトが選択されました。ロールアウトは 1 インスタンスずつ進行します。すべてのインスタンスで完了すると、このページは自動的に再読み込みされます。",
+		"descriptionStuckEnterprise": "ロールアウトはまだ進行中です。1 分後に再読み込みして再確認してください。解決しない場合は、biTokens デプロイメントの管理者に連絡してください。",
 		"waitingEnterprise": "ロールアウトの完了を待っています…"
 	},
 	"assetLoadFailed": {
@@ -370,7 +370,7 @@
 		"skip": "スキップ",
 		"skipped": "スキップ済み",
 		"remindMeLater": "あとで通知",
-		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "これらの手順を完了しないと、Bifrost のセットアップが脆弱なままです。",
+		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "これらの手順を完了しないと、biTokens のセットアップが脆弱なままです。",
 		"tomorrow": "明日",
 		"inAWeek": "1 週間後",
 		"pickADate": "日付を選択…",
@@ -424,7 +424,7 @@
 			"chooseModel": "Warp が使用するモデルを選択してください。",
 			"openSettings": "Warp 設定を開く",
 			"configure": "Warp を設定",
-			"emptyTitle": "Bifrost のデータについて質問",
+			"emptyTitle": "biTokens のデータについて質問",
 			"queued": "キュー待ち",
 			"removeQueued": "キュー済みメッセージを削除",
 			"resumeQueue": "キューのメッセージを再開",
@@ -432,10 +432,10 @@
 			"indexStatusUnavailable": "インデックスの状態を取得できません",
 			"askAdminTurnOn": "管理者に Warp を有効にするよう依頼してください。",
 			"askAdminSetUp": "管理者に Warp をセットアップするよう依頼してください。",
-			"needsBifrostMCP": "Warp には Bifrost MCP が必要です",
-			"needsBifrostMCPHint": "Warp がこのデプロイの構成を読み取れるように、Bifrost URL を設定してください。",
+			"needsBifrostMCP": "Warp には biTokens MCP が必要です",
+			"needsBifrostMCPHint": "Warp がこのデプロイの構成を読み取れるように、biTokens URL を設定してください。",
 			"setUpBifrostMCP": "セットアップ",
-			"askAdminBifrostMCP": "管理者に Warp 用の Bifrost MCP をセットアップするよう依頼してください。",
+			"askAdminBifrostMCP": "管理者に Warp 用の biTokens MCP をセットアップするよう依頼してください。",
 			"sendsWhenFinished": "この回答の完了後に送信されます",
 			"remove": "削除"
 		},
@@ -447,7 +447,7 @@
 		},
 		"composer": {
 			"followUp": "フォローアップを入力。この回答が終わると送信されます...",
-			"placeholder": "Bifrost のデータについて質問...",
+			"placeholder": "biTokens のデータについて質問...",
 			"stop": "停止",
 			"send": "送信",
 			"commandClear": "新しい会話を開始",
@@ -560,8 +560,8 @@
 		"errors": {
 			"no_bifrost_mcp": {
 				"summary": "このデプロイでは Warp がセットアップされていません。",
-				"cause": "Warp はこのデプロイの構成を読み取るために Bifrost MCP を必要としますが、読み込まれていません。",
-				"suggestions": ["管理者にクライアント設定で Bifrost URL を設定するよう依頼してください。"]
+				"cause": "Warp はこのデプロイの構成を読み取るために biTokens MCP を必要としますが、読み込まれていません。",
+				"suggestions": ["管理者にクライアント設定で biTokens URL を設定するよう依頼してください。"]
 			},
 			"not_configured": {
 				"summary": "Warp はまだ設定されていません。",
@@ -595,7 +595,7 @@
 				"cause": "プロバイダーがリクエストを拒否したか、到達できませんでした。これは質問したトラフィックではなく、Warp 自身のモデルに関するものです。",
 				"suggestions": [
 					"Warp 設定でプロバイダー、モデル、キーを確認してください。",
-					"Base URL が正しいか確認してください — デフォルトはこの Bifrost です。",
+					"Base URL が正しいか確認してください — デフォルトはこの biTokens です。",
 					"同じモデルをプレイグラウンドで試し、そもそも応答するか確認してください。"
 				]
 			},
@@ -702,7 +702,7 @@
 		"addedFeed": "{{name}}を追加しました",
 		"addFeedTitle": "フィードを追加",
 		"name": "名前",
-		"namePlaceholder": "Bifrost リリース",
+		"namePlaceholder": "biTokens リリース",
 		"feedUrl": "フィード URL",
 		"logo": "ロゴ",
 		"optional": "(任意)",
@@ -713,9 +713,9 @@
 		"addFeed": "フィードを追加"
 	},
 	"agentHandover": {
-		"completeTitle": "Bifrost Agent のサインインが完了しました",
-		"title": "Bifrost Agent のサインイン",
-		"completeBody": "このウィンドウを閉じて Bifrost Agent に戻ってください。",
+		"completeTitle": "biTokens Agent のサインインが完了しました",
+		"title": "biTokens Agent のサインイン",
+		"completeBody": "このウィンドウを閉じて biTokens Agent に戻ってください。",
 		"status": "サインイン状態: {{status}}"
 	}
 }

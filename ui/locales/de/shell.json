@@ -1,5 +1,5 @@
 {
-	"appName": "Bifrost",
+	"appName": "biTokens",
 	"languageEnglish": "English",
 	"languageChinese": "简体中文",
 	"nav": {
@@ -139,13 +139,13 @@
 		"devices": "Edge-Geräte verwalten",
 		"approvals": "Apps und MCP-Server genehmigen",
 		"edgeSettings": "Edge-Einstellungen",
-		"clusterConfig": "Bifrost-Cluster verwalten",
+		"clusterConfig": "biTokens-Cluster verwalten",
 		"adaptiveRouting": "Adaptives Routing verwalten",
 		"adaptiveRoutingDashboard": "Metriken für adaptives Routing",
 		"adaptiveRoutingSettings": "Einstellungen für adaptives Routing",
 		"promptRepository": "Prompt-Repository",
 		"skillsRepository": "Skills-Repository",
-		"settings": "Bifrost-Einstellungen",
+		"settings": "biTokens-Einstellungen",
 		"clientSettings": "Einstellungen für Client-Konfiguration",
 		"compatibility": "Einstellungen für Kompatibilitätskonvertierung",
 		"caching": "Caching-Konfiguration",
@@ -165,7 +165,7 @@
 		"agentSettings": "Konfiguration des Agent Gateway",
 		"orgChart": "Budgets und Nutzung über Geschäftsbereiche, Teams und Benutzer hinweg",
 		"guardrailIncidents": "Von Guardrails blockierte oder markierte Anfragen",
-		"cluster": "Bifrost-Cluster überwachen",
+		"cluster": "biTokens-Cluster überwachen",
 		"clusterNodes": "Knotenzustand, CPU, Arbeitsspeicher und Anfragerate",
 		"clusterStorage": "Datenbanken, Pools und langsame Abfragen von Konfigurations- und Protokollspeicher",
 		"clusterIncidents": "Vorfälle bei Arbeitsspeicher, Nachrichtenzustellung und Datenbank",
@@ -176,7 +176,7 @@
 	},
 	"home": {
 		"unlockTitle": "Persönliche Startseite freischalten",
-		"unlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Die Startseite zeigt jeder Person die eigene Nutzung, Schlüssel, Budgets und Zugriffe."
+		"unlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Die Startseite zeigt jeder Person die eigene Nutzung, Schlüssel, Budgets und Zugriffe."
 	},
 	"commandPalette": {
 		"title": "Befehlsmenü",
@@ -262,14 +262,14 @@
 		},
 		"onboarding": {
 			"title": "Einrichtungs-Checkliste unvollständig",
-			"stepsLeft_one": "Noch {{count}} Einrichtungsschritt. Wenn du diese Schritte nicht abschließt, bleibt dein Bifrost-Setup ungeschützt.",
-			"stepsLeft_other": "Noch {{count}} Einrichtungsschritte. Wenn du diese Schritte nicht abschließt, bleibt dein Bifrost-Setup ungeschützt.",
+			"stepsLeft_one": "Noch {{count}} Einrichtungsschritt. Wenn du diese Schritte nicht abschließt, bleibt dein biTokens-Setup ungeschützt.",
+			"stepsLeft_other": "Noch {{count}} Einrichtungsschritte. Wenn du diese Schritte nicht abschließt, bleibt dein biTokens-Setup ungeschützt.",
 			"resume": "Einrichtung fortsetzen"
 		},
 		"newRelease": {
 			"available": "{{name}} ist jetzt verfügbar.",
 			"viewNotes": "Versionshinweise ansehen",
-			"imageAlt": "Bifrost"
+			"imageAlt": "biTokens"
 		},
 		"productionSetup": {
 			"title": "Brauchst du Hilfe beim Produktions-Setup?",
@@ -279,7 +279,7 @@
 		},
 		"setupRequired": {
 			"title": "Dashboard-Authentifizierung nicht konfiguriert",
-			"body": "Alle Verwaltungs-APIs akzeptieren das Setup-Token im Header <code>X-Bifrost-Setup-Token</code>, bis du ein Administratorkonto erstellst.",
+			"body": "Alle Verwaltungs-APIs akzeptieren das Setup-Token im Header <code>X-biTokens-Setup-Token</code>, bis du ein Administratorkonto erstellst.",
 			"createAdmin": "Administrator erstellen",
 			"docs": "Doku"
 		}
@@ -331,7 +331,7 @@
 		"description": "Etwas ist schiefgelaufen. Bitte lade die Seite neu.",
 		"reload": "Neu laden",
 		"unreachableTitle": "Dashboard kann nicht erreicht werden",
-		"unreachableDescription": "Bifrost hat die Konfiguration nicht zurückgegeben. Dies ist meist nur eine kurze Unterbrechung, insbesondere während Bifrost aktualisiert wird.",
+		"unreachableDescription": "biTokens hat die Konfiguration nicht zurückgegeben. Dies ist meist nur eine kurze Unterbrechung, insbesondere während biTokens aktualisiert wird.",
 		"retrying": "Erneuter Versuch…",
 		"retry": "Nochmal versuchen",
 		"dataUnaffected": "Deine Einstellungen und Daten sind nicht betroffen."
@@ -342,18 +342,18 @@
 		"goHome": "Zur Startseite"
 	},
 	"updating": {
-		"bannerTitle": "Bifrost wird aktualisiert",
+		"bannerTitle": "biTokens wird aktualisiert",
 		"bannerDescription": "Du kannst weiterarbeiten und neu laden, sobald das Upgrade abgeschlossen ist.",
 		"reload": "Neu laden",
-		"screenTitle": "Bifrost wird aktualisiert",
-		"descriptionWaiting": "Eine neue Version von Bifrost wird ausgerollt. Lass diese Seite geöffnet, sie lädt automatisch neu, sobald das Upgrade abgeschlossen ist.",
-		"descriptionStuck": "Bifrost wird noch aktualisiert. Wenn dies länger als erwartet dauert, wende dich für weitere Informationen an deinen Administrator.",
+		"screenTitle": "biTokens wird aktualisiert",
+		"descriptionWaiting": "Eine neue Version von biTokens wird ausgerollt. Lass diese Seite geöffnet, sie lädt automatisch neu, sobald das Upgrade abgeschlossen ist.",
+		"descriptionStuck": "biTokens wird noch aktualisiert. Wenn dies länger als erwartet dauert, wende dich für weitere Informationen an deinen Administrator.",
 		"autoReloadPaused": "Automatisches Neuladen pausiert",
 		"waiting": "Warten auf Abschluss des Upgrades",
 		"reloadNow": "Jetzt neu laden",
-		"screenTitleEnterprise": "Eine neue Version von Bifrost wird ausgerollt",
-		"descriptionWaitingEnterprise": "Deine Organisation hat sich für den Rollout einer neuen Bifrost-Version entschieden. Der Rollout erfolgt Instanz für Instanz. Diese Seite wird automatisch neu geladen, sobald der Rollout auf allen Instanzen abgeschlossen ist.",
-		"descriptionStuckEnterprise": "Der Rollout läuft noch. Lade die Seite in einer Minute neu, um erneut zu prüfen. Wenn das nicht hilft, wende dich an den Administrator deiner Bifrost-Bereitstellung.",
+		"screenTitleEnterprise": "Eine neue Version von biTokens wird ausgerollt",
+		"descriptionWaitingEnterprise": "Deine Organisation hat sich für den Rollout einer neuen biTokens-Version entschieden. Der Rollout erfolgt Instanz für Instanz. Diese Seite wird automatisch neu geladen, sobald der Rollout auf allen Instanzen abgeschlossen ist.",
+		"descriptionStuckEnterprise": "Der Rollout läuft noch. Lade die Seite in einer Minute neu, um erneut zu prüfen. Wenn das nicht hilft, wende dich an den Administrator deiner biTokens-Bereitstellung.",
 		"waitingEnterprise": "Warte auf den Abschluss des Rollouts…"
 	},
 	"assetLoadFailed": {
@@ -370,7 +370,7 @@
 		"skip": "Überspringen",
 		"skipped": "Übersprungen",
 		"remindMeLater": "Später erinnern",
-		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "Wenn du diese Schritte nicht abschließt, bleibt dein Bifrost-Setup verwundbar.",
+		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "Wenn du diese Schritte nicht abschließt, bleibt dein biTokens-Setup verwundbar.",
 		"tomorrow": "Morgen",
 		"inAWeek": "In einer Woche",
 		"pickADate": "Datum auswählen…",
@@ -424,7 +424,7 @@
 			"chooseModel": "Wähle ein Modell, auf dem Warp laufen soll.",
 			"openSettings": "Warp-Einstellungen öffnen",
 			"configure": "Warp konfigurieren",
-			"emptyTitle": "Fragen zu deinen Bifrost-Daten stellen",
+			"emptyTitle": "Fragen zu deinen biTokens-Daten stellen",
 			"queued": "In Warteschlange",
 			"removeQueued": "Nachricht aus Warteschlange entfernen",
 			"resumeQueue": "Nachrichten in der Warteschlange fortsetzen",
@@ -432,10 +432,10 @@
 			"indexStatusUnavailable": "Indexstatus nicht verfügbar",
 			"askAdminTurnOn": "Bitte einen Administrator, Warp zu aktivieren.",
 			"askAdminSetUp": "Bitte einen Administrator, Warp einzurichten.",
-			"needsBifrostMCP": "Warp benötigt den Bifrost MCP",
-			"needsBifrostMCPHint": "Lege die Bifrost-URL fest, damit Warp die Konfiguration dieser Bereitstellung lesen kann.",
+			"needsBifrostMCP": "Warp benötigt den biTokens MCP",
+			"needsBifrostMCPHint": "Lege die biTokens-URL fest, damit Warp die Konfiguration dieser Bereitstellung lesen kann.",
 			"setUpBifrostMCP": "Einrichten",
-			"askAdminBifrostMCP": "Bitte einen Administrator, den Bifrost MCP für Warp einzurichten.",
+			"askAdminBifrostMCP": "Bitte einen Administrator, den biTokens MCP für Warp einzurichten.",
 			"sendsWhenFinished": "Wird gesendet, sobald diese Antwort abgeschlossen ist",
 			"remove": "Entfernen"
 		},
@@ -447,7 +447,7 @@
 		},
 		"composer": {
 			"followUp": "Nachfrage stellen – wird gesendet, sobald diese Antwort fertig ist...",
-			"placeholder": "Fragen zu deinen Bifrost-Daten...",
+			"placeholder": "Fragen zu deinen biTokens-Daten...",
 			"stop": "Stopp",
 			"send": "Senden",
 			"commandClear": "Neue Unterhaltung starten",
@@ -560,8 +560,8 @@
 		"errors": {
 			"no_bifrost_mcp": {
 				"summary": "Warp ist auf dieser Bereitstellung nicht eingerichtet.",
-				"cause": "Warp benötigt den Bifrost MCP, um die Konfiguration dieser Bereitstellung zu lesen, und er ist nicht geladen.",
-				"suggestions": ["Bitte einen Administrator, die Bifrost-URL in den Client-Einstellungen festzulegen."]
+				"cause": "Warp benötigt den biTokens MCP, um die Konfiguration dieser Bereitstellung zu lesen, und er ist nicht geladen.",
+				"suggestions": ["Bitte einen Administrator, die biTokens-URL in den Client-Einstellungen festzulegen."]
 			},
 			"not_configured": {
 				"summary": "Warp ist noch nicht konfiguriert.",
@@ -595,7 +595,7 @@
 				"cause": "Der Anbieter hat die Anfrage abgelehnt oder war nicht erreichbar. Das betrifft Warps eigenes Modell, nicht den Traffic, nach dem du gefragt hast.",
 				"suggestions": [
 					"Anbieter, Modell und Schlüssel in den Warp-Einstellungen prüfen.",
-					"Base URL prüfen – Standard ist dieses Bifrost.",
+					"Base URL prüfen – Standard ist dieses biTokens.",
 					"Dasselbe Modell im Playground testen, ob es überhaupt antwortet."
 				]
 			},
@@ -703,7 +703,7 @@
 		"addedFeed": "{{name}} hinzugefügt",
 		"addFeedTitle": "Feed hinzufügen",
 		"name": "Name",
-		"namePlaceholder": "Bifrost-Releases",
+		"namePlaceholder": "biTokens-Releases",
 		"feedUrl": "Feed-URL",
 		"logo": "Logo",
 		"optional": "(optional)",
@@ -714,9 +714,9 @@
 		"addFeed": "Feed hinzufügen"
 	},
 	"agentHandover": {
-		"completeTitle": "Anmeldung bei Bifrost Agent abgeschlossen",
-		"title": "Anmeldung bei Bifrost Agent",
-		"completeBody": "Du kannst dieses Fenster schließen und zum Bifrost Agent zurückkehren.",
+		"completeTitle": "Anmeldung bei biTokens Agent abgeschlossen",
+		"title": "Anmeldung bei biTokens Agent",
+		"completeBody": "Du kannst dieses Fenster schließen und zum biTokens Agent zurückkehren.",
 		"status": "Anmeldestatus: {{status}}"
 	}
 }

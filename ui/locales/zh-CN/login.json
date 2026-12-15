@@ -1,6 +1,6 @@
 {
 	"title": "登录",
-	"subtitle": "登录 Bifrost",
+	"subtitle": "登录 biTokens",
 	"welcomeBack": "欢迎回来",
 	"welcomeSubtitle": "登录你的账户以继续",
 	"username": "用户名",
@@ -24,17 +24,17 @@
 		"linkUnavailableBody": "此授权链接可能已过期或已被使用。请从 MCP 客户端重新启动连接以获取新链接。",
 		"mcpClient": "MCP Client",
 		"wantsToConnect": "{{name}} 想要连接",
-		"chooseIdentity": "选择你希望向 Bifrost 表明身份的方式",
+		"chooseIdentity": "选择你希望向 biTokens 表明身份的方式",
 		"noAuthOptions": "没有可用的认证选项",
 		"restartFromMcp": "请从 MCP 客户端重新启动连接。",
 		"signedInAccount": "已登录账户",
 		"connecting": "连接中…",
 		"continueAs": "以 {{name}} 继续",
 		"signInWithAccount": "使用你的账户登录",
-		"requiresDashboard": "需要 Bifrost 仪表盘账户",
+		"requiresDashboard": "需要 biTokens 仪表盘账户",
 		"signInToContinue": "登录以继续",
 		"virtualKey": "虚拟密钥",
-		"useVirtualKey": "使用 Bifrost 工作区中的虚拟密钥",
+		"useVirtualKey": "使用 biTokens 工作区中的虚拟密钥",
 		"vkPlaceholder": "sk-bf-…",
 		"connectWithKey": "使用密钥连接",
 		"keyLinkedHint": "如果此密钥已关联用户账户，系统会要求你登录以确认身份。",
@@ -54,18 +54,18 @@
 		"deviceCodeLabel": "终端中显示的代码",
 		"deviceCodeEnter": "请输入终端中显示的代码",
 		"denyButton": "这不是我 - 拒绝",
-		"signInRedirectBody": "此授权需要已登录的 Bifrost 账户。正在带你前往登录，登录后会直接返回此处。",
-		"signInToBifrost": "登录 Bifrost"
+		"signInRedirectBody": "此授权需要已登录的 biTokens 账户。正在带你前往登录，登录后会直接返回此处。",
+		"signInToBifrost": "登录 biTokens"
 	},
 	"setup": {
-		"instructionsIntro": "设置令牌是由运维人员在服务器上设置的密钥。请通过以下两种方式之一进行设置，然后重启 Bifrost：",
+		"instructionsIntro": "设置令牌是由运维人员在服务器上设置的密钥。请通过以下两种方式之一进行设置，然后重启 biTokens：",
 		"instructionsEnv": "设置 <code>BIFROST_SETUP_TOKEN</code> 环境变量。",
 		"instructionsConfig": "在 <code>config.json</code> 顶层添加 <code>setup_token</code>。它支持字面值、<code>env.VAR</code> 引用或 <code>vault.path</code> 引用：",
 		"instructionsHeader": "API 客户端在 <code>{{header}}</code> 请求头中发送相同的值。启用仪表盘身份验证后，该令牌将失效。",
-		"unreachable": "无法连接到 Bifrost。请检查服务器是否正在运行。",
+		"unreachable": "无法连接到 biTokens。请检查服务器是否正在运行。",
 		"invalidToken": "设置令牌无效",
-		"checkFailed": "校验令牌时 Bifrost 返回了 {{status}}",
-		"title": "完成 Bifrost 设置",
+		"checkFailed": "校验令牌时 biTokens 返回了 {{status}}",
+		"title": "完成 biTokens 设置",
 		"description": "尚未配置仪表盘身份验证，因此 API 已被锁定。请输入设置令牌以继续并创建管理员账户。",
 		"tokenLabel": "设置令牌",
 		"tokenPlaceholder": "输入设置令牌",
@@ -74,7 +74,7 @@
 		"notConfigured": "此服务器上未配置设置令牌，因此暂时无法继续设置。"
 	},
 	"device": {
-		"title": "登录 Bifrost",
+		"title": "登录 biTokens",
 		"subtitle": "请确认终端中显示的代码与下方代码一致。",
 		"codeLabel": "设备代码",
 		"checking": "正在验证…",
@@ -85,7 +85,7 @@
 		"deniedBody": "登录已取消，你的终端不会登录。你可以关闭此窗口。",
 		"verifyFailed": "无法验证此代码。请从终端重新开始登录。",
 		"invalidLink": "登录链接不是有效的网址。请检查网关的颁发者 URL 设置。",
-		"unreachable": "无法连接到 Bifrost。请检查网络连接后重试。"
+		"unreachable": "无法连接到 biTokens。请检查网络连接后重试。"
 	},
 	"signInWith": "Sign in with {{provider}}"
 }

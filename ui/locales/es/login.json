@@ -1,6 +1,6 @@
 {
 	"title": "Iniciar sesión",
-	"subtitle": "Inicia sesión en Bifrost",
+	"subtitle": "Inicia sesión en biTokens",
 	"welcomeBack": "Bienvenido de nuevo",
 	"welcomeSubtitle": "Inicia sesión en tu cuenta para continuar",
 	"username": "Nombre de usuario",
@@ -24,17 +24,17 @@
 		"linkUnavailableBody": "Este enlace de autorización puede haber caducado o ya haberse usado. Reinicia la conexión desde tu cliente MCP para obtener uno nuevo.",
 		"mcpClient": "Cliente MCP",
 		"wantsToConnect": "{{name}} quiere conectarse",
-		"chooseIdentity": "Elige cómo quieres identificarte ante Bifrost",
+		"chooseIdentity": "Elige cómo quieres identificarte ante biTokens",
 		"noAuthOptions": "No hay opciones de autenticación disponibles",
 		"restartFromMcp": "Reinicia la conexión desde tu cliente MCP.",
 		"signedInAccount": "Cuenta con sesión iniciada",
 		"connecting": "Conectando…",
 		"continueAs": "Continuar como {{name}}",
 		"signInWithAccount": "Iniciar sesión con tu cuenta",
-		"requiresDashboard": "Requiere una cuenta del panel de Bifrost",
+		"requiresDashboard": "Requiere una cuenta del panel de biTokens",
 		"signInToContinue": "Inicia sesión para continuar",
 		"virtualKey": "Clave virtual",
-		"useVirtualKey": "Usa una clave virtual de tu espacio de trabajo Bifrost",
+		"useVirtualKey": "Usa una clave virtual de tu espacio de trabajo biTokens",
 		"vkPlaceholder": "sk-bf-…",
 		"connectWithKey": "Conectar con clave",
 		"keyLinkedHint": "Si esta clave está vinculada a una cuenta de usuario, se te pedirá iniciar sesión para confirmar tu identidad.",
@@ -54,18 +54,18 @@
 		"deviceCodeLabel": "Código de tu terminal",
 		"deviceCodeEnter": "Introduce el código que aparece en tu terminal",
 		"denyButton": "No fui yo: denegar",
-		"signInRedirectBody": "Esta autorización requiere una cuenta de Bifrost con sesión iniciada. Te llevamos a iniciar sesión y volverás directamente aquí.",
-		"signInToBifrost": "Inicia sesión en Bifrost"
+		"signInRedirectBody": "Esta autorización requiere una cuenta de biTokens con sesión iniciada. Te llevamos a iniciar sesión y volverás directamente aquí.",
+		"signInToBifrost": "Inicia sesión en biTokens"
 	},
 	"setup": {
-		"instructionsIntro": "El token de configuración es un secreto que el operador define en el servidor. Defínelo de una de estas dos formas y luego reinicia Bifrost:",
+		"instructionsIntro": "El token de configuración es un secreto que el operador define en el servidor. Defínelo de una de estas dos formas y luego reinicia biTokens:",
 		"instructionsEnv": "Define la variable de entorno <code>BIFROST_SETUP_TOKEN</code>.",
 		"instructionsConfig": "Agrega <code>setup_token</code> en el nivel superior de <code>config.json</code>. Acepta un valor literal, una referencia <code>env.VAR</code> o una referencia <code>vault.path</code>:",
 		"instructionsHeader": "Los clientes de API envían el mismo valor en el header <code>{{header}}</code>. El token deja de funcionar una vez que se habilita la autenticación del panel.",
-		"unreachable": "No se pudo conectar con Bifrost. Comprueba que el servidor esté en ejecución.",
+		"unreachable": "No se pudo conectar con biTokens. Comprueba que el servidor esté en ejecución.",
 		"invalidToken": "Token de configuración no válido",
-		"checkFailed": "Bifrost devolvió {{status}} al comprobar el token",
-		"title": "Termina de configurar Bifrost",
+		"checkFailed": "biTokens devolvió {{status}} al comprobar el token",
+		"title": "Termina de configurar biTokens",
 		"description": "La autenticación del panel no está configurada, por lo que la API está bloqueada. Introduce el token de configuración para continuar y crear una cuenta de administrador.",
 		"tokenLabel": "Token de configuración",
 		"tokenPlaceholder": "Introduce el token de configuración",
@@ -74,7 +74,7 @@
 		"notConfigured": "No hay ningún token de configuración en este servidor, por lo que la configuración aún no puede continuar."
 	},
 	"device": {
-		"title": "Iniciar sesión en Bifrost",
+		"title": "Iniciar sesión en biTokens",
 		"subtitle": "Confirma que el código que aparece en tu terminal coincide con el de abajo.",
 		"codeLabel": "Código del dispositivo",
 		"checking": "Comprobando…",
@@ -85,7 +85,7 @@
 		"deniedBody": "Se canceló el inicio de sesión y tu terminal no iniciará sesión. Puedes cerrar esta ventana.",
 		"verifyFailed": "No se pudo verificar este código. Vuelve a iniciar la sesión desde tu terminal.",
 		"invalidLink": "El enlace de inicio de sesión no es una dirección web válida. Revisa la URL del emisor configurada en el gateway.",
-		"unreachable": "No se pudo conectar con Bifrost. Comprueba tu conexión e inténtalo de nuevo."
+		"unreachable": "No se pudo conectar con biTokens. Comprueba tu conexión e inténtalo de nuevo."
 	},
 	"signInWith": "Sign in with {{provider}}"
 }

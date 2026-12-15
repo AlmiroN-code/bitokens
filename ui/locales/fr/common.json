@@ -252,9 +252,9 @@
 		"toggle": "Changer de thème"
 	},
 	"trialBanner": {
-		"expired": "Votre essai de Bifrost Enterprise a expiré. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
-		"expiresIn_one": "Votre essai de Bifrost Enterprise expire dans {{count}} jour. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
-		"expiresIn_other": "Votre essai de Bifrost Enterprise expire dans {{count}} jours. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
+		"expired": "Votre essai de biTokens Enterprise a expiré. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
+		"expiresIn_one": "Votre essai de biTokens Enterprise expire dans {{count}} jour. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
+		"expiresIn_other": "Votre essai de biTokens Enterprise expire dans {{count}} jours. <link0>Contactez-nous</link0> si vous avez besoin d’aide.",
 		"expiredSubject": "J’ai besoin d’aide pour mon essai Enterprise expiré",
 		"extendSubject": "J’ai besoin d’aide pour prolonger mon essai Enterprise"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "L’ID de portée est obligatoire lorsque la portée n’est pas globale",
 		"additionalBudgetMustBeGreaterThan0": "Le budget supplémentaire doit être supérieur à 0.",
 		"resetCyclesMustBeAPositiveWholeNumber": "Le nombre de cycles de réinitialisation doit être un entier positif.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Saisissez le jeton de configuration défini pour cette instance Bifrost",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Saisissez le jeton de configuration défini pour cette instance biTokens",
 		"giveTheFeedAName": "Donnez un nom au flux",
 		"nameMustBe120CharactersOrFewer": "Le nom doit comporter 120 caractères au maximum",
 		"descriptionMustBe200CharactersOrFewer": "La description doit faire 200 caractères ou moins",

@@ -5,7 +5,7 @@
 		"bookDemo": "預約演示",
 		"bookDemoAria": "預約演示（在新標籤頁開啟 Calendly）"
 	},
-	"unlockSharedDescription": "此功能屬於 Bifrost 企業版許可證。我們很想了解你的使用場景，以及如何更好地幫助你。",
+	"unlockSharedDescription": "此功能屬於 biTokens 企業版許可證。我們很想了解你的使用場景，以及如何更好地幫助你。",
 	"customers": {
 		"title": "客戶",
 		"description": "管理擁有獨立團隊、預算與存取控制的客戶帳戶。",
@@ -118,7 +118,7 @@
 	},
 	"plugins": {
 		"title": "外掛",
-		"emptyTitle": "自定義外掛用你的業務邏輯擴充 Bifrost",
+		"emptyTitle": "自定義外掛用你的業務邏輯擴充 biTokens",
 		"emptyDescription": "構建並部署外掛，用於自定義整合、工作流自動化與 AI 治理。",
 		"installNew": "安裝新外掛",
 		"installNewAria": "建立你的第一個外掛",
@@ -168,14 +168,14 @@
 		"pathStar": "外掛路徑/URL *",
 		"namePlaceholder": "例如 my-custom-plugin",
 		"pathPlaceholder": "例如 /path/to/plugin.so 或 https://example.com/plugin.so",
-		"formInfoInstall": "透過提供 Bifrost 部署可存取的絕對檔案路徑或 HTTP URL 來安裝自定義外掛（.so）。",
+		"formInfoInstall": "透過提供 biTokens 部署可存取的絕對檔案路徑或 HTTP URL 來安裝自定義外掛（.so）。",
 		"formInfoEdit": "更新外掛配置。外掛名稱與路徑為只讀。",
 		"learnMore": "了解有關自訂插件的更多信息",
 		"deleteDescription": "確定要刪除外掛「{{name}}」嗎？此操作無法撤銷。",
 		"deleteFailed": "刪除外掛失敗",
 		"sequenceTitle": "編輯外掛順序",
 		"sequenceDescription": "將外掛拖到內建外掛區塊之上或之下，以控制執行順序。",
-		"sequenceNote": "如果 config.json 中已配置外掛順序，重啟 Bifrost 後它將優先於 UI 中配置的順序。",
+		"sequenceNote": "如果 config.json 中已配置外掛順序，重啟 biTokens 後它將優先於 UI 中配置的順序。",
 		"saveSequence": "儲存順序",
 		"sequenceUpdated": "外掛順序已更新",
 		"builtInPlugins": "內建外掛",
@@ -186,7 +186,7 @@
 		"title": "Webhook",
 		"description": "註冊端點以在非同步推理任務完成或失敗時接收已簽名通知。提交任務時在 x-bf-async-webhook 請求頭中傳入端點名稱。",
 		"emptyTitle": "在非同步任務完成時收到通知",
-		"emptyDescription": "註冊 webhook 端點後，Bifrost 會在非同步推理任務完成或失敗時傳送已簽名通知，無需輪詢結果。",
+		"emptyDescription": "註冊 webhook 端點後，biTokens 會在非同步推理任務完成或失敗時傳送已簽名通知，無需輪詢結果。",
 		"addEndpoint": "新增端點",
 		"addEndpointEmpty": "新增 Webhook 端點",
 		"actionsAria": "Webhook 操作",
@@ -241,7 +241,7 @@
 			"name": "名稱",
 			"url": "URL",
 			"namePlaceholder": "例如 billing-service",
-			"urlPlaceholder": "https://example.com/hooks/bifrost",
+			"urlPlaceholder": "https://example.com/hooks/bitokens",
 			"events": "事件",
 			"includeResponse": "包含響應載荷",
 			"includeResponseHelp": "在通知中內聯任務結果。過大或已過期的結果會改為以精簡載荷投遞。",
@@ -390,11 +390,11 @@
 	},
 	"alerting": {
 		"channelsUnlockTitle": "解鎖告警渠道以主動監控",
-		"channelsUnlockDescription": "此功能屬於 Bifrost 企業版許可證。配置 Slack、PagerDuty、OpsGenie 與 webhook 告警，提前應對預算與效能問題。",
+		"channelsUnlockDescription": "此功能屬於 biTokens 企業版許可證。配置 Slack、PagerDuty、OpsGenie 與 webhook 告警，提前應對預算與效能問題。",
 		"rulesUnlockTitle": "解鎖告警規則以主動監控",
-		"rulesUnlockDescription": "此功能屬於 Bifrost 企業版許可證。定義告警規則，在預算、延遲與降級問題演變成事故前及時發現。",
+		"rulesUnlockDescription": "此功能屬於 biTokens 企業版許可證。定義告警規則，在預算、延遲與降級問題演變成事故前及時發現。",
 		"historyUnlockTitle": "解鎖告警歷史以主動監控",
-		"historyUnlockDescription": "此功能屬於 Bifrost 企業版許可證。在同一處檢視告警投遞結果、失敗與解決事件。"
+		"historyUnlockDescription": "此功能屬於 biTokens 企業版許可證。在同一處檢視告警投遞結果、失敗與解決事件。"
 	},
 	"guardrails": {
 		"unlockTitle": "解鎖護欄以提升安全"
@@ -407,7 +407,7 @@
 	},
 	"projects": {
 		"unlockTitle": "解鎖專案以限定存取與支出",
-		"unlockDescription": "此功能屬於 Bifrost 企業版許可證。專案由請求主動選擇：它在呼叫方已有許可權之外再授予存取，並決定花費記入誰的帳本。"
+		"unlockDescription": "此功能屬於 biTokens 企業版許可證。專案由請求主動選擇：它在呼叫方已有許可權之外再授予存取，並決定花費記入誰的帳本。"
 	},
 	"userRankings": {
 		"unlockTitle": "解鎖使用者排行以獲得更好可見性"
@@ -422,20 +422,20 @@
 		"datadog": "解鎖原生 Datadog 資料接入以提升可觀測性",
 		"bigquery": "解鎖原生 BigQuery 資料接入以進行分析",
 		"kafka": "解鎖原生 Kafka 日誌流式傳輸以實現即時可觀測性",
-		"kafkaDescription": "此功能屬於 Bifrost 企業版許可證。將已完成的請求追蹤以 JSON 流式傳送到 Kafka topic，用於即時分析、告警與下游處理。",
+		"kafkaDescription": "此功能屬於 biTokens 企業版許可證。將已完成的請求追蹤以 JSON 流式傳送到 Kafka topic，用於即時分析、告警與下游處理。",
 		"kafkaAlt": "Kafka"
 	},
 	"accessProfiles": {
 		"unlockTitle": "解鎖存取配置以提升管控",
-		"unlockDescription": "此功能屬於 Bifrost 企業版許可證。建立存取配置以控制對資源的存取。"
+		"unlockDescription": "此功能屬於 biTokens 企業版許可證。建立存取配置以控制對資源的存取。"
 	},
 	"users": {
 		"unlockTitle": "解鎖使用者與使用者治理",
-		"unlockDescription": "管理使用者、設定每使用者預算與速率限制，並以企業級治理控制存取。此功能屬於 Bifrost 企業版許可證。"
+		"unlockDescription": "管理使用者、設定每使用者預算與速率限制，並以企業級治理控制存取。此功能屬於 biTokens 企業版許可證。"
 	},
 	"businessUnits": {
 		"unlockTitle": "解鎖業務單元與高階治理",
-		"unlockDescription": "透過企業級治理管理使用者與業務單元。此功能屬於 Bifrost 企業版許可證。"
+		"unlockDescription": "透過企業級治理管理使用者與業務單元。此功能屬於 biTokens 企業版許可證。"
 	},
 	"sheet": {
 		"saving": "儲存中…",
@@ -662,7 +662,7 @@
 	},
 	"orgChart": {
 		"unlockTitle": "解鎖組織架構圖",
-		"unlockDescription": "在同一棵樹中檢視各業務單元、團隊與使用者的預算、支出、模型與工具。此功能屬於 Bifrost 企業版許可證。"
+		"unlockDescription": "在同一棵樹中檢視各業務單元、團隊與使用者的預算、支出、模型與工具。此功能屬於 biTokens 企業版許可證。"
 	},
 	"usage": {
 		"budgetAria": "預算用量",

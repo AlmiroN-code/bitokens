@@ -5,7 +5,7 @@
 		"bookDemo": "데모 예약",
 		"bookDemoAria": "데모 예약(새 탭에서 Calendly 열림)"
 	},
-	"unlockSharedDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 사용 장면과 어떻게 도울 수 있을지 알고 싶습니다.",
+	"unlockSharedDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 사용 장면과 어떻게 도울 수 있을지 알고 싶습니다.",
 	"customers": {
 		"title": "고객",
 		"description": "자체 팀, 예산, 액세스 제어를 통해 고객 계정을 관리하세요.",
@@ -118,7 +118,7 @@
 	},
 	"plugins": {
 		"title": "플러그인",
-		"emptyTitle": "사용자 정의 플러그인은 자신만의 비즈니스 로직으로 Bifrost를 확장해요.",
+		"emptyTitle": "사용자 정의 플러그인은 자신만의 비즈니스 로직으로 biTokens를 확장해요.",
 		"emptyDescription": "맞춤형 통합, 워크플로 자동화, AI 거버넌스를 위한 플러그인을 구축하고 배포하세요.",
 		"installNew": "새 플러그인 설치",
 		"installNewAria": "첫 번째 플러그인 만들기",
@@ -168,14 +168,14 @@
 		"pathStar": "플러그인 경로/URL *",
 		"namePlaceholder": "예: my-custom-plugin",
 		"pathPlaceholder": "예: /path/to/plugin.so 또는 https://example.com/plugin.so",
-		"formInfoInstall": "Bifrost 배포(.so)에 액세스할 수 있는 절대 파일 경로 또는 HTTP URL를 제공하여 맞춤 플러그인을 설치하세요.",
+		"formInfoInstall": "biTokens 배포(.so)에 액세스할 수 있는 절대 파일 경로 또는 HTTP URL를 제공하여 맞춤 플러그인을 설치하세요.",
 		"formInfoEdit": "플러그인 구성을 업데이트하세요. 플러그인 이름과 경로는 읽기 전용이에요.",
 		"learnMore": "맞춤 플러그인에 대해 자세히 알아보기",
 		"deleteDescription": "\"{{name}}\" 플러그인을 삭제하시겠습니까? 이 작업은 취소할 수 없어요.",
 		"deleteFailed": "플러그인을 삭제하지 못했어요.",
 		"sequenceTitle": "플러그인 시퀀스 편집",
 		"sequenceDescription": "플러그인을 내장 플러그인 블록 위나 아래로 드래그하여 실행 순서를 제어하세요.",
-		"sequenceNote": "config.json 파일에 플러그인 시퀀스가 구성되어 있으면 Bifrost를 다시 시작한 후 UI에 구성된 시퀀스보다 우선 적용돼요.",
+		"sequenceNote": "config.json 파일에 플러그인 시퀀스가 구성되어 있으면 biTokens를 다시 시작한 후 UI에 구성된 시퀀스보다 우선 적용돼요.",
 		"saveSequence": "시퀀스 저장",
 		"sequenceUpdated": "플러그인 순서가 업데이트되었어요.",
 		"builtInPlugins": "내장 플러그인",
@@ -186,7 +186,7 @@
 		"title": "웹훅",
 		"description": "비동기 추론 작업이 완료되거나 실패할 때 서명된 알림을 받을 수 있도록 엔드포인트를 등록하세요. 작업을 제출할 때 x-bf-async-webhook 헤더에 엔드포인트 이름을 전달하세요.",
 		"emptyTitle": "비동기 작업이 완료되면 알림 받기",
-		"emptyDescription": "웹훅 엔드포인트를 등록하면 비동기 추론 작업이 완료되거나 실패할 때마다 Bifrost가 서명된 알림을 보내므로 결과를 폴링할 필요가 없어요.",
+		"emptyDescription": "웹훅 엔드포인트를 등록하면 비동기 추론 작업이 완료되거나 실패할 때마다 biTokens가 서명된 알림을 보내므로 결과를 폴링할 필요가 없어요.",
 		"addEndpoint": "엔드포인트 추가",
 		"addEndpointEmpty": "웹훅 엔드포인트 추가",
 		"actionsAria": "웹훅 작업",
@@ -241,7 +241,7 @@
 			"name": "이름",
 			"url": "URL",
 			"namePlaceholder": "예: 청구 서비스",
-			"urlPlaceholder": "https://example.com/hooks/bifrost",
+			"urlPlaceholder": "https://example.com/hooks/bitokens",
 			"events": "이벤트",
 			"includeResponse": "응답 페이로드 포함",
 			"includeResponseHelp": "알림에 작업 결과를 인라인해요. 크기가 너무 크거나 이미 만료된 결과는 대신 씬 페이로드로 전달돼요.",
@@ -390,11 +390,11 @@
 	},
 	"alerting": {
 		"channelsUnlockTitle": "사전 모니터링을 위한 알림 채널 잠금 해제",
-		"channelsUnlockDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. Slack, PagerDuty, OpsGenie 및 웹훅 알림을 구성하여 예산 및 성능 문제를 미리 방지하세요.",
+		"channelsUnlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. Slack, PagerDuty, OpsGenie 및 웹훅 알림을 구성하여 예산 및 성능 문제를 미리 방지하세요.",
 		"rulesUnlockTitle": "사전 모니터링을 위한 경고 규칙 잠금 해제",
-		"rulesUnlockDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 예산, 지연 시간, 성능 저하 문제가 발생하기 전에 이를 포착할 수 있는 알림 규칙을 정의하세요.",
+		"rulesUnlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 예산, 지연 시간, 성능 저하 문제가 발생하기 전에 이를 포착할 수 있는 알림 규칙을 정의하세요.",
 		"historyUnlockTitle": "사전 모니터링을 위한 알림 기록 잠금 해제",
-		"historyUnlockDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 알림 전달 결과, 실패, 해결 이벤트를 한 곳에서 검토하세요."
+		"historyUnlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 알림 전달 결과, 실패, 해결 이벤트를 한 곳에서 검토하세요."
 	},
 	"guardrails": {
 		"unlockTitle": "보안 강화를 위해 가드레일 잠금 해제"
@@ -407,7 +407,7 @@
 	},
 	"projects": {
 		"unlockTitle": "범위가 지정된 액세스 및 지출을 위해 프로젝트 잠금 해제",
-		"unlockDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 프로젝트는 요청이 선택한 것이에요. 프로젝트는 호출자가 이미 보유하고 있는 것과 함께 액세스 권한을 부여하고 지출이 누구의 원장에 있는지 결정해요."
+		"unlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 프로젝트는 요청이 선택한 것이에요. 프로젝트는 호출자가 이미 보유하고 있는 것과 함께 액세스 권한을 부여하고 지출이 누구의 원장에 있는지 결정해요."
 	},
 	"userRankings": {
 		"unlockTitle": "더 나은 가시성을 위해 사용자 순위 잠금 해제"
@@ -422,20 +422,20 @@
 		"datadog": "더 나은 관찰 가능성을 위해 기본 Datadog 데이터 수집을 잠금 해제해요.",
 		"bigquery": "분석을 위한 기본 BigQuery 데이터 수집 활용",
 		"kafka": "실시간 관찰을 위한 기본 Kafka 로그 스트리밍 잠금 해제",
-		"kafkaDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 실시간 분석, 경고 및 다운스트림 처리를 위해 완료된 요청 추적을 JSON으로 Kafka 주제로 스트리밍해요.",
+		"kafkaDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 실시간 분석, 경고 및 다운스트림 처리를 위해 완료된 요청 추적을 JSON으로 Kafka 주제로 스트리밍해요.",
 		"kafkaAlt": "Kafka"
 	},
 	"accessProfiles": {
 		"unlockTitle": "더 나은 성능을 위해 액세스 프로필을 잠금 해제하세요",
-		"unlockDescription": "이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다. 리소스에 대한 액세스를 제어하려면 액세스 프로필을 생성하세요."
+		"unlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다. 리소스에 대한 액세스를 제어하려면 액세스 프로필을 생성하세요."
 	},
 	"users": {
 		"unlockTitle": "사용자 및 사용자 거버넌스 잠금 해제",
-		"unlockDescription": "엔터프라이즈급 거버넌스를 통해 사용자를 관리하고, 사용자별 예산과 속도 제한을 설정하며, 액세스를 제어하세요. 이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다."
+		"unlockDescription": "엔터프라이즈급 거버넌스를 통해 사용자를 관리하고, 사용자별 예산과 속도 제한을 설정하며, 액세스를 제어하세요. 이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다."
 	},
 	"businessUnits": {
 		"unlockTitle": "사업부 및 고급 거버넌스 잠금 해제",
-		"unlockDescription": "엔터프라이즈급 거버넌스를 통해 사용자와 비즈니스 유닛을 관리하세요. 이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다."
+		"unlockDescription": "엔터프라이즈급 거버넌스를 통해 사용자와 비즈니스 유닛을 관리하세요. 이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다."
 	},
 	"sheet": {
 		"saving": "저장 중...",
@@ -662,7 +662,7 @@
 	},
 	"orgChart": {
 		"unlockTitle": "조직도 잠금 해제",
-		"unlockDescription": "사업부, 팀, 사용자 전반의 예산, 지출, 모델, 도구를 하나의 트리에서 확인하세요. 이 기능은 Bifrost 엔터프라이즈 라이선스에 포함됩니다."
+		"unlockDescription": "사업부, 팀, 사용자 전반의 예산, 지출, 모델, 도구를 하나의 트리에서 확인하세요. 이 기능은 biTokens 엔터프라이즈 라이선스에 포함됩니다."
 	},
 	"usage": {
 		"budgetAria": "예산 사용량",

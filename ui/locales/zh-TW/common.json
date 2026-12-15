@@ -288,7 +288,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "範圍不是全域時，範圍 ID 為必填項",
 		"additionalBudgetMustBeGreaterThan0": "追加預算必須大於 0。",
 		"resetCyclesMustBeAPositiveWholeNumber": "重置週期數必須是正整數。",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "請輸入為此 Bifrost 實例設定的安裝令牌",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "請輸入為此 biTokens 實例設定的安裝令牌",
 		"giveTheFeedAName": "請為此訂閱源命名",
 		"nameMustBe120CharactersOrFewer": "名稱不得超過 120 個字元",
 		"descriptionMustBe200CharactersOrFewer": "描述不得超過 200 個字元",
@@ -474,9 +474,9 @@
 		"toggle": "切換主題"
 	},
 	"trialBanner": {
-		"expired": "你的 Bifrost 企業版試用已到期。如需協助，請<link0>聯絡我們</link0>。",
-		"expiresIn_one": "你的 Bifrost 企業版試用將在 {{count}} 天後到期。如需協助，請<link0>聯絡我們</link0>。",
-		"expiresIn_other": "你的 Bifrost 企業版試用將在 {{count}} 天後到期。如需協助，請<link0>聯絡我們</link0>。",
+		"expired": "你的 biTokens 企業版試用已到期。如需協助，請<link0>聯絡我們</link0>。",
+		"expiresIn_one": "你的 biTokens 企業版試用將在 {{count}} 天後到期。如需協助，請<link0>聯絡我們</link0>。",
+		"expiresIn_other": "你的 biTokens 企業版試用將在 {{count}} 天後到期。如需協助，請<link0>聯絡我們</link0>。",
 		"expiredSubject": "我的企業版試用已到期，需要協助",
 		"extendSubject": "我需要協助延長企業版試用"
 	},

@@ -1,5 +1,5 @@
 {
-	"appName": "Bifrost",
+	"appName": "biTokens",
 	"languageEnglish": "English",
 	"languageChinese": "簡體中文",
 	"nav": {
@@ -139,13 +139,13 @@
 		"devices": "管理邊緣裝置",
 		"approvals": "審批應用與 MCP 伺服器",
 		"edgeSettings": "邊緣設定",
-		"clusterConfig": "管理 Bifrost 叢集",
+		"clusterConfig": "管理 biTokens 叢集",
 		"adaptiveRouting": "管理自適應路由",
 		"adaptiveRoutingDashboard": "自適應路由指標",
 		"adaptiveRoutingSettings": "自適應路由設定",
 		"promptRepository": "提示詞倉庫",
 		"skillsRepository": "技能倉庫",
-		"settings": "Bifrost 設定",
+		"settings": "biTokens 設定",
 		"clientSettings": "客戶端配置",
 		"compatibility": "相容性轉換設定",
 		"caching": "快取配置",
@@ -165,7 +165,7 @@
 		"agentSettings": "代理網關配置",
 		"orgChart": "跨業務部門、團隊和使用者的預算和使用情況",
 		"guardrailIncidents": "請求被護欄阻止或標記",
-		"cluster": "監控 Bifrost 集群",
+		"cluster": "監控 biTokens 集群",
 		"clusterNodes": "節點健康狀況、CPU、記憶體和請求率",
 		"clusterStorage": "配置和日誌儲存資料庫、池和慢速查詢",
 		"clusterIncidents": "記憶體、訊息傳遞和資料庫事件",
@@ -176,7 +176,7 @@
 	},
 	"home": {
 		"unlockTitle": "解鎖你的個人主頁",
-		"unlockDescription": "此功能屬於 Bifrost 企業版許可證。主頁會向每位使用者展示自己的用量、金鑰、預算和存取權限。"
+		"unlockDescription": "此功能屬於 biTokens 企業版許可證。主頁會向每位使用者展示自己的用量、金鑰、預算和存取權限。"
 	},
 	"commandPalette": {
 		"title": "命令選單",
@@ -262,14 +262,14 @@
 		},
 		"onboarding": {
 			"title": "設定清單未完成",
-			"stepsLeft_one": "還剩 {{count}} 個設定步驟。未完成這些步驟會使 Bifrost 處於風險狀態。",
-			"stepsLeft_other": "還剩 {{count}} 個設定步驟。未完成這些步驟會使 Bifrost 處於風險狀態。",
+			"stepsLeft_one": "還剩 {{count}} 個設定步驟。未完成這些步驟會使 biTokens 處於風險狀態。",
+			"stepsLeft_other": "還剩 {{count}} 個設定步驟。未完成這些步驟會使 biTokens 處於風險狀態。",
 			"resume": "繼續設定"
 		},
 		"newRelease": {
 			"available": "{{name}} 現已可用。",
 			"viewNotes": "檢視釋出說明",
-			"imageAlt": "Bifrost"
+			"imageAlt": "biTokens"
 		},
 		"productionSetup": {
 			"title": "需要生產環境部署幫助？",
@@ -279,7 +279,7 @@
 		},
 		"setupRequired": {
 			"title": "儀表板身份驗證未配置",
-			"body": "所有管理 API 均接受 <code>X-Bifrost-Setup-Token</code> 標頭中的設定令牌，直到您建立管理員帳戶。",
+			"body": "所有管理 API 均接受 <code>X-biTokens-Setup-Token</code> 標頭中的設定令牌，直到您建立管理員帳戶。",
 			"createAdmin": "建立管理員",
 			"docs": "文件"
 		}
@@ -331,7 +331,7 @@
 		"description": "出了點問題，請重新整理頁面。",
 		"reload": "重新載入",
 		"unreachableTitle": "無法連線到控制台",
-		"unreachableDescription": "Bifrost 未返回配置。這通常是短暫中斷，尤其是在 Bifrost 升級期間。",
+		"unreachableDescription": "biTokens 未返回配置。這通常是短暫中斷，尤其是在 biTokens 升級期間。",
 		"retrying": "正在重試…",
 		"retry": "重試",
 		"dataUnaffected": "您的設定和資料不受影響。"
@@ -342,18 +342,18 @@
 		"goHome": "返回首頁"
 	},
 	"updating": {
-		"bannerTitle": "Bifrost 正在升級",
+		"bannerTitle": "biTokens 正在升級",
 		"bannerDescription": "你可以繼續工作，升級完成後重新載入即可。",
 		"reload": "重新載入",
-		"screenTitle": "Bifrost 正在升級",
-		"descriptionWaiting": "正在滾動釋出新版本的 Bifrost。請保持此頁面開啟，升級完成後將自動重新載入。",
-		"descriptionStuck": "Bifrost 仍在升級。如果耗時過長，請聯絡管理員瞭解更多資訊。",
+		"screenTitle": "biTokens 正在升級",
+		"descriptionWaiting": "正在滾動釋出新版本的 biTokens。請保持此頁面開啟，升級完成後將自動重新載入。",
+		"descriptionStuck": "biTokens 仍在升級。如果耗時過長，請聯絡管理員瞭解更多資訊。",
 		"autoReloadPaused": "已暫停自動重新載入",
 		"waiting": "正在等待升級完成",
 		"reloadNow": "立即重新載入",
-		"screenTitleEnterprise": "Bifrost 新版本即將推出",
-		"descriptionWaitingEnterprise": "您的組織已選擇推出新版本的 Bifrost。部署一次只進行一個實例。一旦在所有實例上完成部署，此頁面將自動重新載入。",
-		"descriptionStuckEnterprise": "推出仍在進行中。稍後重新加載以再次檢查。如果这不起作用，请联系 Bifrost 部署的管理员。",
+		"screenTitleEnterprise": "biTokens 新版本即將推出",
+		"descriptionWaitingEnterprise": "您的組織已選擇推出新版本的 biTokens。部署一次只進行一個實例。一旦在所有實例上完成部署，此頁面將自動重新載入。",
+		"descriptionStuckEnterprise": "推出仍在進行中。稍後重新加載以再次檢查。如果这不起作用，请联系 biTokens 部署的管理员。",
 		"waitingEnterprise": "等待發布完成..."
 	},
 	"assetLoadFailed": {
@@ -370,7 +370,7 @@
 		"skip": "跳過",
 		"skipped": "已跳過",
 		"remindMeLater": "稍後提醒我",
-		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "未完成這些步驟會使 Bifrost 處於風險狀態。",
+		"notCompletingTheseStepsKeepsYourBifrostSetupVulnerable": "未完成這些步驟會使 biTokens 處於風險狀態。",
 		"tomorrow": "明天",
 		"inAWeek": "一週後",
 		"pickADate": "選擇日期…",
@@ -424,7 +424,7 @@
 			"chooseModel": "為 Warp 選擇要執行的模型。",
 			"openSettings": "開啟 Warp 設定",
 			"configure": "設定 Warp",
-			"emptyTitle": "詢問你的 Bifrost 資料",
+			"emptyTitle": "詢問你的 biTokens 資料",
 			"queued": "已排隊",
 			"removeQueued": "移除排隊訊息",
 			"resumeQueue": "繼續傳送佇列中的訊息",
@@ -432,10 +432,10 @@
 			"indexStatusUnavailable": "索引狀態不可用",
 			"askAdminTurnOn": "請管理員打開 Warp。",
 			"askAdminSetUp": "請管理員設定 Warp。",
-			"needsBifrostMCP": "Warp 需要 Bifrost MCP",
-			"needsBifrostMCPHint": "設定 Bifrost URL，讓 Warp 能讀取此部署的設定。",
+			"needsBifrostMCP": "Warp 需要 biTokens MCP",
+			"needsBifrostMCPHint": "設定 biTokens URL，讓 Warp 能讀取此部署的設定。",
 			"setUpBifrostMCP": "設定",
-			"askAdminBifrostMCP": "請管理員為 Warp 設定 Bifrost MCP。",
+			"askAdminBifrostMCP": "請管理員為 Warp 設定 biTokens MCP。",
 			"sendsWhenFinished": "當此答案完成時發送",
 			"remove": "消除"
 		},
@@ -447,7 +447,7 @@
 		},
 		"composer": {
 			"followUp": "提出追問，目前回答結束後會傳送…",
-			"placeholder": "詢問你的 Bifrost 資料…",
+			"placeholder": "詢問你的 biTokens 資料…",
 			"stop": "停止",
 			"send": "傳送",
 			"commandClear": "開始新對話",
@@ -560,8 +560,8 @@
 		"errors": {
 			"no_bifrost_mcp": {
 				"summary": "此部署尚未設定 Warp。",
-				"cause": "Warp 需要 Bifrost MCP 才能讀取此部署的設定，但它尚未載入。",
-				"suggestions": ["請管理員在用戶端設定中設定 Bifrost URL。"]
+				"cause": "Warp 需要 biTokens MCP 才能讀取此部署的設定，但它尚未載入。",
+				"suggestions": ["請管理員在用戶端設定中設定 biTokens URL。"]
 			},
 			"not_configured": {
 				"summary": "Warp 尚未設定。",
@@ -595,7 +595,7 @@
 				"cause": "供應商拒絕了請求或無法連線。這與 Warp 自身的模型有關，與你詢問的流量無關。",
 				"suggestions": [
 					"檢查 Warp 設定中的供應商、模型和金鑰。",
-					"確認 Base URL 正確——預設指向此 Bifrost。",
+					"確認 Base URL 正確——預設指向此 biTokens。",
 					"在 playground 中試用同一模型，看它是否能正常回答。"
 				]
 			},
@@ -702,7 +702,7 @@
 		"addedFeed": "已新增 {{name}}",
 		"addFeedTitle": "新增訂閱源",
 		"name": "名稱",
-		"namePlaceholder": "Bifrost releases",
+		"namePlaceholder": "biTokens releases",
 		"feedUrl": "訂閱源 URL",
 		"logo": "標誌",
 		"optional": "（選填）",
@@ -713,9 +713,9 @@
 		"addFeed": "新增訂閱源"
 	},
 	"agentHandover": {
-		"completeTitle": "Bifrost Agent 登入完成",
-		"title": "Bifrost Agent 登入",
-		"completeBody": "你可以關閉此視窗並返回 Bifrost Agent。",
+		"completeTitle": "biTokens Agent 登入完成",
+		"title": "biTokens Agent 登入",
+		"completeBody": "你可以關閉此視窗並返回 biTokens Agent。",
 		"status": "登入狀態：{{status}}"
 	}
 }

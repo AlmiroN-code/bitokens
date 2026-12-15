@@ -252,9 +252,9 @@
 		"toggle": "Alternar tema"
 	},
 	"trialBanner": {
-		"expired": "A sua avaliação do Bifrost Enterprise expirou. <link0>Contacte-nos</link0> se precisar de ajuda.",
-		"expiresIn_one": "A sua avaliação do Bifrost Enterprise expira dentro de {{count}} dia. <link0>Contacte-nos</link0> se precisar de ajuda.",
-		"expiresIn_other": "A sua avaliação do Bifrost Enterprise expira dentro de {{count}} dias. <link0>Contacte-nos</link0> se precisar de ajuda.",
+		"expired": "A sua avaliação do biTokens Enterprise expirou. <link0>Contacte-nos</link0> se precisar de ajuda.",
+		"expiresIn_one": "A sua avaliação do biTokens Enterprise expira dentro de {{count}} dia. <link0>Contacte-nos</link0> se precisar de ajuda.",
+		"expiresIn_other": "A sua avaliação do biTokens Enterprise expira dentro de {{count}} dias. <link0>Contacte-nos</link0> se precisar de ajuda.",
 		"expiredSubject": "Preciso de ajuda com a minha avaliação enterprise expirada",
 		"extendSubject": "Preciso de ajuda para prolongar a minha avaliação enterprise"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "O ID do âmbito é obrigatório quando o âmbito não é global",
 		"additionalBudgetMustBeGreaterThan0": "O orçamento adicional tem de ser superior a 0.",
 		"resetCyclesMustBeAPositiveWholeNumber": "Os ciclos de reposição têm de ser um número inteiro positivo.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Introduza o token de configuração definido para esta instância do Bifrost",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Introduza o token de configuração definido para esta instância do biTokens",
 		"giveTheFeedAName": "Dê um nome ao feed",
 		"nameMustBe120CharactersOrFewer": "O nome tem de ter 120 carateres ou menos",
 		"descriptionMustBe200CharactersOrFewer": "A descrição deve ter 200 caracteres ou menos",

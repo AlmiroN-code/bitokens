@@ -288,7 +288,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "Scope ID is required when scope is not global",
 		"additionalBudgetMustBeGreaterThan0": "Additional budget must be greater than 0.",
 		"resetCyclesMustBeAPositiveWholeNumber": "Reset cycles must be a positive whole number.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Enter the setup token configured for this Bifrost instance",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Enter the setup token configured for this biTokens instance",
 		"giveTheFeedAName": "Give the feed a name",
 		"nameMustBe120CharactersOrFewer": "Name must be 120 characters or fewer",
 		"descriptionMustBe200CharactersOrFewer": "Description must be 200 characters or fewer",
@@ -474,9 +474,9 @@
 		"toggle": "Toggle theme"
 	},
 	"trialBanner": {
-		"expired": "Your Bifrost Enterprise Trial has expired. <link0>Contact us</link0> if you need any assistance.",
-		"expiresIn_one": "Your Bifrost Enterprise Trial expires in {{count}} day. <link0>Contact us</link0> if you need any assistance.",
-		"expiresIn_other": "Your Bifrost Enterprise Trial expires in {{count}} days. <link0>Contact us</link0> if you need any assistance.",
+		"expired": "Your biTokens Enterprise Trial has expired. <link0>Contact us</link0> if you need any assistance.",
+		"expiresIn_one": "Your biTokens Enterprise Trial expires in {{count}} day. <link0>Contact us</link0> if you need any assistance.",
+		"expiresIn_other": "Your biTokens Enterprise Trial expires in {{count}} days. <link0>Contact us</link0> if you need any assistance.",
 		"expiredSubject": "I need help with my expired enterprise trial",
 		"extendSubject": "I need help extending my enterprise trial"
 	},

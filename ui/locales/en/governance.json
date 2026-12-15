@@ -5,7 +5,7 @@
 		"bookDemo": "Book a demo",
 		"bookDemoAria": "Book a demo (opens Calendly in new tab)"
 	},
-	"unlockSharedDescription": "This feature is a part of the Bifrost enterprise license. We would love to know more about your use case and how we can help you.",
+	"unlockSharedDescription": "This feature is a part of the biTokens enterprise license. We would love to know more about your use case and how we can help you.",
 	"customers": {
 		"title": "Customers",
 		"description": "Manage customer accounts with their own teams, budgets, and access controls.",
@@ -119,7 +119,7 @@
 	},
 	"plugins": {
 		"title": "Plugins",
-		"emptyTitle": "Custom plugins extend Bifrost with your own business logic",
+		"emptyTitle": "Custom plugins extend biTokens with your own business logic",
 		"emptyDescription": "Build and deploy plugins for custom integrations, workflow automation, and AI governance.",
 		"installNew": "Install New Plugin",
 		"installNewAria": "Create your first plugin",
@@ -169,14 +169,14 @@
 		"pathStar": "Plugin Path/URL *",
 		"namePlaceholder": "e.g., my-custom-plugin",
 		"pathPlaceholder": "e.g., /path/to/plugin.so or https://example.com/plugin.so",
-		"formInfoInstall": "Install a custom plugin by providing an absolute file path or HTTP URL accessible to Bifrost deployment (.so).",
+		"formInfoInstall": "Install a custom plugin by providing an absolute file path or HTTP URL accessible to biTokens deployment (.so).",
 		"formInfoEdit": "Update your plugin configuration. Plugin name and path are read-only.",
 		"learnMore": "Learn more about custom plugins",
 		"deleteDescription": "Are you sure you want to delete the plugin \"{{name}}\"? This action cannot be undone.",
 		"deleteFailed": "Failed to delete plugin",
 		"sequenceTitle": "Edit Plugin Sequence",
 		"sequenceDescription": "Drag plugins above or below the built-in plugins block to control execution order.",
-		"sequenceNote": "If your config.json file has plugin sequence configured, it will take precedence over the sequence configured in the UI after restarting Bifrost.",
+		"sequenceNote": "If your config.json file has plugin sequence configured, it will take precedence over the sequence configured in the UI after restarting biTokens.",
 		"saveSequence": "Save Sequence",
 		"sequenceUpdated": "Plugin sequence updated",
 		"builtInPlugins": "Built-in Plugins",
@@ -187,7 +187,7 @@
 		"title": "Webhooks",
 		"description": "Register endpoints to receive signed notifications when async inference jobs complete or fail. Pass the endpoint's name in the x-bf-async-webhook header when submitting a job.",
 		"emptyTitle": "Get notified when async jobs finish",
-		"emptyDescription": "Register webhook endpoints and Bifrost will send a signed notification whenever an async inference job completes or fails, so you don't have to poll for results.",
+		"emptyDescription": "Register webhook endpoints and biTokens will send a signed notification whenever an async inference job completes or fails, so you don't have to poll for results.",
 		"addEndpoint": "Add Endpoint",
 		"addEndpointEmpty": "Add Webhook Endpoint",
 		"actionsAria": "Webhook actions",
@@ -242,7 +242,7 @@
 			"name": "Name",
 			"url": "URL",
 			"namePlaceholder": "e.g., billing-service",
-			"urlPlaceholder": "https://example.com/hooks/bifrost",
+			"urlPlaceholder": "https://example.com/hooks/bitokens",
 			"events": "Events",
 			"includeResponse": "Include response payload",
 			"includeResponseHelp": "Inline the job's result in the notification. Oversized or already-expired results are delivered as a thin payload instead.",
@@ -391,11 +391,11 @@
 	},
 	"alerting": {
 		"channelsUnlockTitle": "Unlock alerting channels for proactive monitoring",
-		"channelsUnlockDescription": "This feature is a part of the Bifrost enterprise license. Configure Slack, PagerDuty, OpsGenie, and webhook alerts to stay ahead of budget and performance issues.",
+		"channelsUnlockDescription": "This feature is a part of the biTokens enterprise license. Configure Slack, PagerDuty, OpsGenie, and webhook alerts to stay ahead of budget and performance issues.",
 		"rulesUnlockTitle": "Unlock alerting rules for proactive monitoring",
-		"rulesUnlockDescription": "This feature is a part of the Bifrost enterprise license. Define alerting rules to catch budget, latency, and degradation issues before they become incidents.",
+		"rulesUnlockDescription": "This feature is a part of the biTokens enterprise license. Define alerting rules to catch budget, latency, and degradation issues before they become incidents.",
 		"historyUnlockTitle": "Unlock alerting history for proactive monitoring",
-		"historyUnlockDescription": "This feature is a part of the Bifrost enterprise license. Review alert delivery outcomes, failures, and resolution events in one place."
+		"historyUnlockDescription": "This feature is a part of the biTokens enterprise license. Review alert delivery outcomes, failures, and resolution events in one place."
 	},
 	"guardrails": {
 		"unlockTitle": "Unlock guardrails for better security"
@@ -408,7 +408,7 @@
 	},
 	"projects": {
 		"unlockTitle": "Unlock projects for scoped access and spend",
-		"unlockDescription": "This feature is a part of the Bifrost enterprise license. A project is something a request opts into: it grants access alongside what the caller already holds, and decides whose ledger the spend lands on."
+		"unlockDescription": "This feature is a part of the biTokens enterprise license. A project is something a request opts into: it grants access alongside what the caller already holds, and decides whose ledger the spend lands on."
 	},
 	"userRankings": {
 		"unlockTitle": "Unlock user rankings for better visibility"
@@ -423,20 +423,20 @@
 		"datadog": "Unlock native Datadog data ingestion for better observability",
 		"bigquery": "Unlock native BigQuery data ingestion for analytics",
 		"kafka": "Unlock native Kafka log streaming for real-time observability",
-		"kafkaDescription": "This feature is a part of the Bifrost enterprise license. Stream completed request traces as JSON to a Kafka topic for real-time analytics, alerting, and downstream processing.",
+		"kafkaDescription": "This feature is a part of the biTokens enterprise license. Stream completed request traces as JSON to a Kafka topic for real-time analytics, alerting, and downstream processing.",
 		"kafkaAlt": "Kafka"
 	},
 	"accessProfiles": {
 		"unlockTitle": "Unlock access profiles for better performance",
-		"unlockDescription": "This feature is a part of the Bifrost enterprise license. Create access profiles to control access to your resources."
+		"unlockDescription": "This feature is a part of the biTokens enterprise license. Create access profiles to control access to your resources."
 	},
 	"users": {
 		"unlockTitle": "Unlock users & user governance",
-		"unlockDescription": "Manage users, set per-user budgets and rate limits, and control access with enterprise-grade governance. This feature is part of the Bifrost enterprise license."
+		"unlockDescription": "Manage users, set per-user budgets and rate limits, and control access with enterprise-grade governance. This feature is part of the biTokens enterprise license."
 	},
 	"businessUnits": {
 		"unlockTitle": "Unlock business units & advanced governance",
-		"unlockDescription": "Manage users, business units with our enterprise-grade governance. This feature is part of the Bifrost enterprise license."
+		"unlockDescription": "Manage users, business units with our enterprise-grade governance. This feature is part of the biTokens enterprise license."
 	},
 	"sheet": {
 		"saving": "Saving...",
@@ -663,7 +663,7 @@
 	},
 	"orgChart": {
 		"unlockTitle": "Unlock the org chart",
-		"unlockDescription": "See budgets, spend, models and tools across business units, teams and users in one tree. This feature is part of the Bifrost enterprise license."
+		"unlockDescription": "See budgets, spend, models and tools across business units, teams and users in one tree. This feature is part of the biTokens enterprise license."
 	},
 	"budgetOverride": {
 		"updated": "Budget override updated",

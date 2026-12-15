@@ -1,6 +1,6 @@
 {
 	"title": "Iniciar sessão",
-	"subtitle": "Inicie sessão no Bifrost",
+	"subtitle": "Inicie sessão no biTokens",
 	"welcomeBack": "Bem-vindo de volta",
 	"welcomeSubtitle": "Inicie sessão na sua conta para continuar",
 	"username": "Nome de utilizador",
@@ -24,17 +24,17 @@
 		"linkUnavailableBody": "Esta ligação de autorização pode ter expirado ou já ter sido utilizada. Reinicie a ligação a partir do seu cliente MCP para obter uma nova.",
 		"mcpClient": "Cliente MCP",
 		"wantsToConnect": "{{name}} pretende ligar-se",
-		"chooseIdentity": "Escolha como se pretende identificar junto do Bifrost",
+		"chooseIdentity": "Escolha como se pretende identificar junto do biTokens",
 		"noAuthOptions": "Nenhuma opção de autenticação disponível",
 		"restartFromMcp": "Reinicie a ligação a partir do seu cliente MCP.",
 		"signedInAccount": "Conta com sessão iniciada",
 		"connecting": "A ligar…",
 		"continueAs": "Continuar como {{name}}",
 		"signInWithAccount": "Iniciar sessão com a sua conta",
-		"requiresDashboard": "Requer uma conta do painel Bifrost",
+		"requiresDashboard": "Requer uma conta do painel biTokens",
 		"signInToContinue": "Inicie sessão para continuar",
 		"virtualKey": "Chave virtual",
-		"useVirtualKey": "Utilize uma chave virtual do seu espaço de trabalho Bifrost",
+		"useVirtualKey": "Utilize uma chave virtual do seu espaço de trabalho biTokens",
 		"vkPlaceholder": "sk-bf-…",
 		"connectWithKey": "Ligar com a chave",
 		"keyLinkedHint": "Se esta chave estiver associada a uma conta de utilizador, ser-lhe-á pedido que inicie sessão para confirmar a sua identidade.",
@@ -54,18 +54,18 @@
 		"deviceCodeLabel": "Código do seu terminal",
 		"deviceCodeEnter": "Introduza o código apresentado no seu terminal",
 		"denyButton": "Não fui eu - negar",
-		"signInRedirectBody": "Esta autorização requer uma conta Bifrost com sessão iniciada. A redirecioná-lo para iniciar sessão, voltará logo a seguir para aqui.",
-		"signInToBifrost": "Iniciar sessão no Bifrost"
+		"signInRedirectBody": "Esta autorização requer uma conta biTokens com sessão iniciada. A redirecioná-lo para iniciar sessão, voltará logo a seguir para aqui.",
+		"signInToBifrost": "Iniciar sessão no biTokens"
 	},
 	"setup": {
-		"instructionsIntro": "O token de configuração é um segredo definido pelo operador no servidor. Defina-o de uma de duas formas e reinicie o Bifrost:",
+		"instructionsIntro": "O token de configuração é um segredo definido pelo operador no servidor. Defina-o de uma de duas formas e reinicie o biTokens:",
 		"instructionsEnv": "Defina a variável de ambiente <code>BIFROST_SETUP_TOKEN</code>.",
 		"instructionsConfig": "Adicione <code>setup_token</code> ao nível superior de <code>config.json</code>. Aceita um valor literal, uma referência <code>env.VAR</code> ou uma referência <code>vault.path</code>:",
 		"instructionsHeader": "Os clientes da API enviam o mesmo valor no cabeçalho <code>{{header}}</code>. O token deixa de funcionar assim que a autenticação do dashboard for ativada.",
-		"unreachable": "Não foi possível contactar o Bifrost. Verifique se o servidor está em execução.",
+		"unreachable": "Não foi possível contactar o biTokens. Verifique se o servidor está em execução.",
 		"invalidToken": "Token de configuração inválido",
-		"checkFailed": "O Bifrost devolveu {{status}} ao verificar o token",
-		"title": "Conclua a configuração do Bifrost",
+		"checkFailed": "O biTokens devolveu {{status}} ao verificar o token",
+		"title": "Conclua a configuração do biTokens",
 		"description": "A autenticação do dashboard não está configurada, pelo que a API está bloqueada. Introduza o token de configuração para continuar e criar uma conta de administrador.",
 		"tokenLabel": "Token de configuração",
 		"tokenPlaceholder": "Introduza o token de configuração",
@@ -74,7 +74,7 @@
 		"notConfigured": "Não há nenhum token de configuração definido neste servidor, pelo que a configuração ainda não pode continuar."
 	},
 	"device": {
-		"title": "Iniciar sessão no Bifrost",
+		"title": "Iniciar sessão no biTokens",
 		"subtitle": "Confirme que o código apresentado no terminal corresponde ao indicado abaixo.",
 		"codeLabel": "Código do dispositivo",
 		"checking": "A verificar…",
@@ -85,7 +85,7 @@
 		"deniedBody": "O login foi cancelado e seu terminal não será conectado. Você pode fechar esta janela.",
 		"verifyFailed": "Não foi possível verificar este código. Inicie a sessão novamente a partir do terminal.",
 		"invalidLink": "A ligação de início de sessão não é um endereço web válido. Verifique o URL do emissor configurado no gateway.",
-		"unreachable": "Não foi possível contactar o Bifrost. Verifique a ligação e tente novamente."
+		"unreachable": "Não foi possível contactar o biTokens. Verifique a ligação e tente novamente."
 	},
 	"signInWith": "Sign in with {{provider}}"
 }

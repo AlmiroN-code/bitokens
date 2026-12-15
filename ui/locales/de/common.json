@@ -252,9 +252,9 @@
 		"toggle": "Design umschalten"
 	},
 	"trialBanner": {
-		"expired": "Deine Bifrost Enterprise-Testversion ist abgelaufen. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
-		"expiresIn_one": "Deine Bifrost Enterprise-Testversion läuft in {{count}} Tag ab. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
-		"expiresIn_other": "Deine Bifrost Enterprise-Testversion läuft in {{count}} Tagen ab. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
+		"expired": "Deine biTokens Enterprise-Testversion ist abgelaufen. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
+		"expiresIn_one": "Deine biTokens Enterprise-Testversion läuft in {{count}} Tag ab. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
+		"expiresIn_other": "Deine biTokens Enterprise-Testversion läuft in {{count}} Tagen ab. <link0>Kontaktiere uns</link0>, wenn du Unterstützung brauchst.",
 		"expiredSubject": "Ich brauche Hilfe mit meiner abgelaufenen Enterprise-Testversion",
 		"extendSubject": "Ich brauche Hilfe bei der Verlängerung meiner Enterprise-Testversion"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "Die Scope-ID ist erforderlich, wenn der Scope nicht global ist",
 		"additionalBudgetMustBeGreaterThan0": "Das zusätzliche Budget muss größer als 0 sein.",
 		"resetCyclesMustBeAPositiveWholeNumber": "Die Anzahl der Reset-Zyklen muss eine positive ganze Zahl sein.",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Gib das für diese Bifrost-Instanz konfigurierte Setup-Token ein",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "Gib das für diese biTokens-Instanz konfigurierte Setup-Token ein",
 		"giveTheFeedAName": "Gib dem Feed einen Namen",
 		"nameMustBe120CharactersOrFewer": "Der Name darf höchstens 120 Zeichen lang sein",
 		"descriptionMustBe200CharactersOrFewer": "Die Beschreibung darf höchstens 200 Zeichen lang sein",

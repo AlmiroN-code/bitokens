@@ -252,9 +252,9 @@
 		"toggle": "切换主题"
 	},
 	"trialBanner": {
-		"expired": "你的 Bifrost 企业版试用已到期。如需帮助，请<link0>联系我们</link0>。",
-		"expiresIn_one": "你的 Bifrost 企业版试用将在 {{count}} 天后到期。如需帮助，请<link0>联系我们</link0>。",
-		"expiresIn_other": "你的 Bifrost 企业版试用将在 {{count}} 天后到期。如需帮助，请<link0>联系我们</link0>。",
+		"expired": "你的 biTokens 企业版试用已到期。如需帮助，请<link0>联系我们</link0>。",
+		"expiresIn_one": "你的 biTokens 企业版试用将在 {{count}} 天后到期。如需帮助，请<link0>联系我们</link0>。",
+		"expiresIn_other": "你的 biTokens 企业版试用将在 {{count}} 天后到期。如需帮助，请<link0>联系我们</link0>。",
 		"expiredSubject": "我的企业版试用已到期，需要帮助",
 		"extendSubject": "我需要帮助延长企业版试用"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "范围不是全局时，范围 ID 为必填项",
 		"additionalBudgetMustBeGreaterThan0": "额外预算必须大于 0。",
 		"resetCyclesMustBeAPositiveWholeNumber": "重置周期数必须是正整数。",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "请输入为此 Bifrost 实例配置的设置令牌",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "请输入为此 biTokens 实例配置的设置令牌",
 		"giveTheFeedAName": "请为订阅源命名",
 		"nameMustBe120CharactersOrFewer": "名称不得超过 120 个字符",
 		"descriptionMustBe200CharactersOrFewer": "描述不能超过 200 个字符",

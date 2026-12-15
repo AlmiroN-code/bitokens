@@ -73,7 +73,7 @@ export function ExportPopover({ getData, activeTab, onPreloadData, onPdfExport, 
 
 				await generatePdf(sections, fileName(scope), {
 					branding: {
-						logoSrc: withBasePath("/bifrost-logo.webp"),
+						logoSrc: withBasePath("/bitokens-logo.png"),
 						text: t("dashboard.export.poweredBy"),
 					},
 				});

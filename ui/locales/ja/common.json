@@ -252,9 +252,9 @@
 		"toggle": "テーマを切り替え"
 	},
 	"trialBanner": {
-		"expired": "Bifrost Enterprise のトライアルは終了しました。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
-		"expiresIn_one": "Bifrost Enterprise のトライアルはあと {{count}} 日で終了します。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
-		"expiresIn_other": "Bifrost Enterprise のトライアルはあと {{count}} 日で終了します。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
+		"expired": "biTokens Enterprise のトライアルは終了しました。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
+		"expiresIn_one": "biTokens Enterprise のトライアルはあと {{count}} 日で終了します。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
+		"expiresIn_other": "biTokens Enterprise のトライアルはあと {{count}} 日で終了します。サポートが必要な場合は<link0>お問い合わせ</link0>ください。",
 		"expiredSubject": "期限切れのエンタープライズトライアルについてサポートが必要です",
 		"extendSubject": "エンタープライズトライアルの延長についてサポートが必要です"
 	},
@@ -518,7 +518,7 @@
 		"scopeIdIsRequiredWhenScopeIsNotGlobal": "スコープがグローバルでない場合はスコープ ID が必要です",
 		"additionalBudgetMustBeGreaterThan0": "追加予算は 0 より大きくしてください。",
 		"resetCyclesMustBeAPositiveWholeNumber": "リセットサイクルは正の整数にしてください。",
-		"enterTheSetupTokenConfiguredForThisBifrostInstance": "この Bifrost インスタンスに設定されたセットアップトークンを入力してください",
+		"enterTheSetupTokenConfiguredForThisBifrostInstance": "この biTokens インスタンスに設定されたセットアップトークンを入力してください",
 		"giveTheFeedAName": "フィードに名前を付けてください",
 		"nameMustBe120CharactersOrFewer": "名前は 120 文字以内にしてください",
 		"descriptionMustBe200CharactersOrFewer": "説明は 200 文字以下にしてください",

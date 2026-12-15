@@ -5,7 +5,7 @@
 		"bookDemo": "Buche eine Demo",
 		"bookDemoAria": "Buche eine Demo (öffnet sich in einem neuen Tab mit Calendly),"
 	},
-	"unlockSharedDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Wir erfahren gern mehr über deinen Anwendungsfall und wie wir helfen können.",
+	"unlockSharedDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Wir erfahren gern mehr über deinen Anwendungsfall und wie wir helfen können.",
 	"customers": {
 		"title": "Kunden",
 		"description": "Verwalte Kundenkonten mit eigenen Teams, Budgets und Zugriffskontrollen.",
@@ -119,7 +119,7 @@
 	},
 	"plugins": {
 		"title": "Erweiterungen",
-		"emptyTitle": "Eigene Plugins erweitern Bifrost mit deiner eigenen Geschäftslogik",
+		"emptyTitle": "Eigene Plugins erweitern biTokens mit deiner eigenen Geschäftslogik",
 		"emptyDescription": "Erstelle und deploye Plugins für benutzerdefinierte Integrationen, Workflow-Automatisierung und AI Governance.",
 		"installNew": "Neues Plugin installieren",
 		"installNewAria": "Erstelle dein erstes Plugin",
@@ -169,14 +169,14 @@
 		"pathStar": "Plugin-Pfad/URL *",
 		"namePlaceholder": "z. B. my-custom-plugin",
 		"pathPlaceholder": "z. B. /pfad/zu/plugin.so oder https://example.com/plugin.so",
-		"formInfoInstall": "Installiere ein benutzerdefiniertes Plugin, indem du einen absoluten Dateipfad oder eine HTTP-URL angibst, auf die das Bifrost-Deployment zugreifen kann (.so).",
+		"formInfoInstall": "Installiere ein benutzerdefiniertes Plugin, indem du einen absoluten Dateipfad oder eine HTTP-URL angibst, auf die das biTokens-Deployment zugreifen kann (.so).",
 		"formInfoEdit": "Aktualisiere deine Plugin-Konfiguration. Plugin-Name und -Pfad sind schreibgeschützt.",
 		"learnMore": "Mehr über benutzerdefinierte Erweiterungen erfahren",
 		"deleteDescription": "Möchtest du das Plugin „{{name}}“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
 		"deleteFailed": "Plugin konnte nicht gelöscht werden",
 		"sequenceTitle": "Plugin-Reihenfolge bearbeiten",
 		"sequenceDescription": "Ziehe Plugins über oder unter den Block der integrierten Plugins, um die Ausführungsreihenfolge zu steuern.",
-		"sequenceNote": "Wenn in deiner config.json-Datei eine Plugin-Reihenfolge konfiguriert ist, hat diese nach dem Neustart von Bifrost Vorrang vor der in der UI konfigurierten Reihenfolge.",
+		"sequenceNote": "Wenn in deiner config.json-Datei eine Plugin-Reihenfolge konfiguriert ist, hat diese nach dem Neustart von biTokens Vorrang vor der in der UI konfigurierten Reihenfolge.",
 		"saveSequence": "Reihenfolge speichern",
 		"sequenceUpdated": "Plugin-Reihenfolge aktualisiert",
 		"builtInPlugins": "Integrierte Plugins",
@@ -187,7 +187,7 @@
 		"title": "Webhooks",
 		"description": "Registriere Endpunkte, um signierte Benachrichtigungen zu erhalten, wenn asynchrone Inferenz-Jobs abgeschlossen werden oder fehlschlagen. Übergib den Namen des Endpunkts im Header x-bf-async-webhook, wenn du einen Job übermittelst.",
 		"emptyTitle": "Lass dich benachrichtigen, wenn asynchrone Jobs abgeschlossen sind",
-		"emptyDescription": "Registriere Webhook-Endpunkte und Bifrost sendet eine signierte Benachrichtigung, sobald ein asynchroner Inferenz-Job abgeschlossen ist oder fehlschlägt – so musst du die Ergebnisse nicht manuell abfragen.",
+		"emptyDescription": "Registriere Webhook-Endpunkte und biTokens sendet eine signierte Benachrichtigung, sobald ein asynchroner Inferenz-Job abgeschlossen ist oder fehlschlägt – so musst du die Ergebnisse nicht manuell abfragen.",
 		"addEndpoint": "Endpunkt hinzufügen",
 		"addEndpointEmpty": "Webhook-Endpunkt hinzufügen",
 		"actionsAria": "Webhook-Aktionen",
@@ -242,7 +242,7 @@
 			"name": "Name",
 			"url": "URL",
 			"namePlaceholder": "z. B. billing-service",
-			"urlPlaceholder": "https://example.com/hooks/bifrost",
+			"urlPlaceholder": "https://example.com/hooks/bitokens",
 			"events": "Ereignisse",
 			"includeResponse": "Antwort-Payload einschließen",
 			"includeResponseHelp": "Binde das Ergebnis des Jobs direkt in die Benachrichtigung ein. Zu große oder bereits abgelaufene Ergebnisse werden stattdessen als schlanke Payload zugestellt.",
@@ -391,11 +391,11 @@
 	},
 	"alerting": {
 		"channelsUnlockTitle": "Benachrichtigungskanäle für proaktives Monitoring freischalten",
-		"channelsUnlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Konfiguriere Benachrichtigungen über Slack, PagerDuty, OpsGenie und Webhooks, um Budget- und Leistungsproblemen zuvorzukommen.",
+		"channelsUnlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Konfiguriere Benachrichtigungen über Slack, PagerDuty, OpsGenie und Webhooks, um Budget- und Leistungsproblemen zuvorzukommen.",
 		"rulesUnlockTitle": "Warnregeln für proaktives Monitoring freischalten",
-		"rulesUnlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Definiere Warnregeln, um Budget-, Latenz- und Leistungsprobleme zu erkennen, bevor sie zu Vorfällen werden.",
+		"rulesUnlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Definiere Warnregeln, um Budget-, Latenz- und Leistungsprobleme zu erkennen, bevor sie zu Vorfällen werden.",
 		"historyUnlockTitle": "Benachrichtigungsverlauf für proaktives Monitoring freischalten",
-		"historyUnlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Überprüfe Ergebnisse der Benachrichtigungszustellung, Fehler und Behebungsereignisse an einem zentralen Ort."
+		"historyUnlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Überprüfe Ergebnisse der Benachrichtigungszustellung, Fehler und Behebungsereignisse an einem zentralen Ort."
 	},
 	"guardrails": {
 		"unlockTitle": "Guardrails für mehr Sicherheit freischalten"
@@ -408,7 +408,7 @@
 	},
 	"projects": {
 		"unlockTitle": "Projekte für bereichsbezogenen Zugriff und Ausgabenkontrolle freischalten",
-		"unlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Ein Projekt ist etwas, für das sich eine Anfrage entscheidet: Es gewährt Zugriff zusätzlich zu dem, was der Aufrufer bereits besitzt, und bestimmt, auf wessen Konto die Ausgaben verbucht werden."
+		"unlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Ein Projekt ist etwas, für das sich eine Anfrage entscheidet: Es gewährt Zugriff zusätzlich zu dem, was der Aufrufer bereits besitzt, und bestimmt, auf wessen Konto die Ausgaben verbucht werden."
 	},
 	"userRankings": {
 		"unlockTitle": "Nutzer-Rankings für bessere Übersicht freischalten"
@@ -423,20 +423,20 @@
 		"datadog": "Native Datadog-Datenerfassung für bessere Observability freischalten",
 		"bigquery": "Native BigQuery-Datenerfassung für Analysen freischalten",
 		"kafka": "Natives Kafka-Log-Streaming für Echtzeit-Observability freischalten",
-		"kafkaDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Übertrage abgeschlossene Request-Traces als JSON an ein Kafka-Topic für Echtzeitanalysen, Warnmeldungen und nachgelagerte Verarbeitung.",
+		"kafkaDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Übertrage abgeschlossene Request-Traces als JSON an ein Kafka-Topic für Echtzeitanalysen, Warnmeldungen und nachgelagerte Verarbeitung.",
 		"kafkaAlt": "Kafka"
 	},
 	"accessProfiles": {
 		"unlockTitle": "Zugriffsprofile für bessere Performance freischalten",
-		"unlockDescription": "Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz. Erstelle Zugriffsprofile, um den Zugriff auf deine Ressourcen zu steuern."
+		"unlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Erstelle Zugriffsprofile, um den Zugriff auf deine Ressourcen zu steuern."
 	},
 	"users": {
 		"unlockTitle": "Nutzer und Nutzer-Governance freischalten",
-		"unlockDescription": "Verwalte Nutzer, lege Budgets sowie Rate-Limits pro Nutzer fest und steuere den Zugriff mit Governance auf Enterprise-Niveau. Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz."
+		"unlockDescription": "Verwalte Nutzer, lege Budgets sowie Rate-Limits pro Nutzer fest und steuere den Zugriff mit Governance auf Enterprise-Niveau. Diese Funktion ist Teil der biTokens-Enterprise-Lizenz."
 	},
 	"businessUnits": {
 		"unlockTitle": "Geschäftseinheiten und erweiterte Governance freischalten",
-		"unlockDescription": "Verwalte Benutzer und Geschäftsbereiche mit unserer Governance auf Enterprise-Niveau. Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz."
+		"unlockDescription": "Verwalte Benutzer und Geschäftsbereiche mit unserer Governance auf Enterprise-Niveau. Diese Funktion ist Teil der biTokens-Enterprise-Lizenz."
 	},
 	"sheet": {
 		"saving": "Wird gespeichert...",
@@ -663,7 +663,7 @@
 	},
 	"orgChart": {
 		"unlockTitle": "Organigramm freischalten",
-		"unlockDescription": "Sieh Budgets, Ausgaben, Modelle und Tools über Geschäftseinheiten, Teams und Benutzer hinweg in einer Baumansicht. Diese Funktion ist Teil der Bifrost-Enterprise-Lizenz."
+		"unlockDescription": "Sieh Budgets, Ausgaben, Modelle und Tools über Geschäftseinheiten, Teams und Benutzer hinweg in einer Baumansicht. Diese Funktion ist Teil der biTokens-Enterprise-Lizenz."
 	},
 	"usage": {
 		"budgetAria": "Budgetnutzung",

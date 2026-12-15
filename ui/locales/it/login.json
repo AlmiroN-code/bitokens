@@ -1,6 +1,6 @@
 {
 	"title": "Accedi",
-	"subtitle": "Accedi a Bifrost",
+	"subtitle": "Accedi a biTokens",
 	"welcomeBack": "Bentornato",
 	"welcomeSubtitle": "Accedi al tuo account per continuare",
 	"username": "Nome utente",
@@ -24,17 +24,17 @@
 		"linkUnavailableBody": "Questo link di autorizzazione potrebbe essere scaduto o essere già stato usato. Riavvia la connessione dal tuo client MCP per ottenere un nuovo link.",
 		"mcpClient": "MCP Client",
 		"wantsToConnect": "{{name}} vuole connettersi",
-		"chooseIdentity": "Scegli come vuoi identificarti su Bifrost",
+		"chooseIdentity": "Scegli come vuoi identificarti su biTokens",
 		"noAuthOptions": "Nessuna opzione di autenticazione disponibile",
 		"restartFromMcp": "Riavvia la connessione dal tuo client MCP.",
 		"signedInAccount": "Account connesso",
 		"connecting": "Connessione…",
 		"continueAs": "Continua come {{name}}",
 		"signInWithAccount": "Accedi con il tuo account",
-		"requiresDashboard": "Richiede un account della dashboard Bifrost",
+		"requiresDashboard": "Richiede un account della dashboard biTokens",
 		"signInToContinue": "Accedi per continuare",
 		"virtualKey": "Chiave virtuale",
-		"useVirtualKey": "Usa una Chiave virtuale dal tuo workspace Bifrost",
+		"useVirtualKey": "Usa una Chiave virtuale dal tuo workspace biTokens",
 		"vkPlaceholder": "sk-bf-…",
 		"connectWithKey": "Connetti con la chiave",
 		"keyLinkedHint": "Se questa chiave è collegata a un account utente, ti verrà chiesto di accedere per confermare la tua identità.",
@@ -54,18 +54,18 @@
 		"deviceCodeLabel": "Codice dal tuo terminale",
 		"deviceCodeEnter": "Inserisci il codice mostrato nel tuo terminale",
 		"denyButton": "Non sono stato io: rifiuta",
-		"signInRedirectBody": "Questa autorizzazione richiede un account Bifrost con accesso effettuato. Ti portiamo ad accedere, poi tornerai subito qui.",
-		"signInToBifrost": "Accedi a Bifrost"
+		"signInRedirectBody": "Questa autorizzazione richiede un account biTokens con accesso effettuato. Ti portiamo ad accedere, poi tornerai subito qui.",
+		"signInToBifrost": "Accedi a biTokens"
 	},
 	"setup": {
-		"instructionsIntro": "Il token di configurazione è un segreto impostato dall'operatore sul server. Impostalo in uno dei due modi seguenti, poi riavvia Bifrost:",
+		"instructionsIntro": "Il token di configurazione è un segreto impostato dall'operatore sul server. Impostalo in uno dei due modi seguenti, poi riavvia biTokens:",
 		"instructionsEnv": "Imposta la variabile d'ambiente <code>BIFROST_SETUP_TOKEN</code>.",
 		"instructionsConfig": "Aggiungi <code>setup_token</code> al livello principale di <code>config.json</code>. Accetta un valore letterale, un riferimento <code>env.VAR</code> o un riferimento <code>vault.path</code>:",
 		"instructionsHeader": "I client API inviano lo stesso valore nell'header <code>{{header}}</code>. Il token smette di funzionare quando viene abilitata l'autenticazione della dashboard.",
-		"unreachable": "Impossibile raggiungere Bifrost. Verifica che il server sia in esecuzione.",
+		"unreachable": "Impossibile raggiungere biTokens. Verifica che il server sia in esecuzione.",
 		"invalidToken": "Token di configurazione non valido",
-		"checkFailed": "Bifrost ha restituito {{status}} durante la verifica del token",
-		"title": "Completa la configurazione di Bifrost",
+		"checkFailed": "biTokens ha restituito {{status}} durante la verifica del token",
+		"title": "Completa la configurazione di biTokens",
 		"description": "L'autenticazione della dashboard non è configurata, quindi l'API è bloccata. Inserisci il token di configurazione per continuare e creare un account amministratore.",
 		"tokenLabel": "Token di configurazione",
 		"tokenPlaceholder": "Inserisci il token di configurazione",
@@ -74,7 +74,7 @@
 		"notConfigured": "Su questo server non è configurato alcun token di configurazione, quindi non è ancora possibile continuare."
 	},
 	"device": {
-		"title": "Accedi a Bifrost",
+		"title": "Accedi a biTokens",
 		"subtitle": "Verifica che il codice mostrato nel terminale corrisponda a quello qui sotto.",
 		"codeLabel": "Codice dispositivo",
 		"checking": "Verifica in corso…",
@@ -85,7 +85,7 @@
 		"deniedBody": "L’accesso è stato annullato e il terminale non verrà collegato. Puoi chiudere questa finestra.",
 		"verifyFailed": "Impossibile verificare questo codice. Avvia di nuovo l’accesso dal terminale.",
 		"invalidLink": "Il link di accesso non è un indirizzo web valido. Controlla l’URL dell’emittente impostato nel gateway.",
-		"unreachable": "Impossibile raggiungere Bifrost. Controlla la connessione e riprova."
+		"unreachable": "Impossibile raggiungere biTokens. Controlla la connessione e riprova."
 	},
 	"signInWith": "Sign in with {{provider}}"
 }
