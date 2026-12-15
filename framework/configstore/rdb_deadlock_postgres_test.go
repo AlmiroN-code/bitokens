@@ -695,3 +695,36 @@ func TestPostgresSetBudgetOwnerKeepsSpend(t *testing.T) {
 	require.EqualValues(t, 7, got.CurrentUsage)
 	require.ErrorIs(t, store.SetBudgetOwner(ctx, "missing", nil), ErrNotFound)
 }
+
+// TestPostgresDetachLimitsBeforeOwnerDelete: limits detached from an owner survive its delete with their
+// usage, and a rate limit detached from one owner stays linked to the others.
+func TestPostgresDetachLimitsBeforeOwnerDelete(t *testing.T) {
+	store := setupPostgresDeadlockStore(t)
+	ctx := context.Background()
+	requestMax, requestDur := int64(5), "1m"
+	require.NoError(t, store.CreateRateLimit(ctx, &tables.TableRateLimit{ID: "shared-rl", RequestMaxLimit: &requestMax, RequestResetDuration: &requestDur, RequestCurrentUsage: 3}))
+	require.NoError(t, store.CreateTeam(ctx, &tables.TableTeam{ID: "doomed", Name: "doomed", RateLimitID: bifrost.Ptr("shared-rl")}))
+	require.NoError(t, store.CreateTeam(ctx, &tables.TableTeam{ID: "kept", Name: "kept", RateLimitID: bifrost.Ptr("shared-rl")}))
+	require.NoError(t, store.CreateBudget(ctx, &tables.TableBudget{ID: "rescued", MaxLimit: 10, ResetDuration: "1d", CurrentUsage: 7, TeamID: bifrost.Ptr("doomed")}))
+
+	require.NoError(t, store.ExecuteTransaction(ctx, func(tx *gorm.DB) error {
+		if err := store.DetachBudgets(ctx, []string{"rescued"}, tx); err != nil {
+			return err
+		}
+		if err := store.DetachRateLimits(ctx, []string{"shared-rl"}, &tables.TableTeam{}, []string{"doomed"}, tx); err != nil {
+			return err
+		}
+		return store.DeleteTeam(ctx, "doomed", tx)
+	}))
+	budget, err := store.GetBudget(ctx, "rescued")
+	require.NoError(t, err)
+	require.Nil(t, budget.TeamID)
+	require.EqualValues(t, 7, budget.CurrentUsage)
+	rl, err := store.GetRateLimit(ctx, "shared-rl")
+	require.NoError(t, err)
+	require.EqualValues(t, 3, rl.RequestCurrentUsage)
+	kept, err := store.GetTeam(ctx, "kept")
+	require.NoError(t, err)
+	require.NotNil(t, kept.RateLimitID)
+	require.Equal(t, "shared-rl", *kept.RateLimitID)
+}

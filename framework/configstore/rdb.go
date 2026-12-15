@@ -6543,6 +6543,45 @@ func (s *RDBConfigStore) SetBudgetOwner(ctx context.Context, budgetID string, ow
 	return nil
 }
 
+// DetachBudgets takes the given budgets off every owner: the owner columns on each budget row and the
+// budget_id a model config or provider links. Usage, last_reset and business_unit_id stay, so a budget
+// detached before its owner is deleted keeps its spend instead of going with the owner.
+func (s *RDBConfigStore) DetachBudgets(ctx context.Context, ids []string, tx *gorm.DB) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	db := tx.WithContext(ctx).Session(&gorm.Session{SkipHooks: true})
+	if err := db.Model(&tables.TableBudget{}).Where("id IN ?", ids).Updates(map[string]any{
+		"team_id": nil, "virtual_key_id": nil, "provider_config_id": nil, "model_config_id": nil, "customer_id": nil,
+	}).Error; err != nil {
+		return s.parseGormError(err)
+	}
+	for _, model := range []any{&tables.TableModelConfig{}, &tables.TableProvider{}} {
+		if err := db.Model(model).Where("budget_id IN ?", ids).Update("budget_id", nil).Error; err != nil {
+			return s.parseGormError(err)
+		}
+	}
+	return nil
+}
+
+// DetachRateLimits clears the link to the given rate limits on the listed owner rows only, so deleting
+// those owners leaves the rate limits for the owners that keep them. owner is the owner's table model;
+// for virtual key provider configs, ownerIDs are the ids of their virtual keys.
+func (s *RDBConfigStore) DetachRateLimits(ctx context.Context, ids []string, owner any, ownerIDs []string, tx *gorm.DB) error {
+	if len(ids) == 0 || len(ownerIDs) == 0 {
+		return nil
+	}
+	column := "id"
+	if _, ok := owner.(*tables.TableVirtualKeyProviderConfig); ok {
+		column = "virtual_key_id"
+	}
+	if err := tx.WithContext(ctx).Session(&gorm.Session{SkipHooks: true}).Model(owner).
+		Where(column+" IN ? AND rate_limit_id IN ?", ownerIDs, ids).Update("rate_limit_id", nil).Error; err != nil {
+		return s.parseGormError(err)
+	}
+	return nil
+}
+
 // UpdateBudgetUsage updates only the current_usage field of a budget.
 // Uses SkipHooks to avoid triggering BeforeSave validation since we're only updating usage.
 func (s *RDBConfigStore) UpdateBudgetUsage(ctx context.Context, id string, currentUsage float64, tx ...*gorm.DB) error {
