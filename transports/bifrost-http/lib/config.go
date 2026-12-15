@@ -4639,6 +4639,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 			rateLimitsToAdd = append(rateLimitsToAdd, configData.Governance.RateLimits[i])
 		}
 	}
+	// Owners whose calendar_aligned the sync switches on, as "customer:<id>", "team:<id>", "key:<id>" or
+	// "mc:<id>": their open windows are re-anchored once they are written.
+	alignmentSwitchedOn := map[string]bool{}
 	// Merge Customers by ID with hash comparison
 	customersToAdd := make([]configstoreTables.TableCustomer, 0)
 	customersToUpdate := make([]configstoreTables.TableCustomer, 0)
@@ -4663,6 +4666,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 				if forceFileSync || existingCustomer.ConfigHash != fileCustomerHash {
 					logger.Debug("config hash mismatch for customer %s, syncing from config file", newCustomer.ID)
 					configData.Governance.Customers[i].ConfigHash = fileCustomerHash
+					if !existingCustomer.CalendarAligned && configData.Governance.Customers[i].CalendarAligned {
+						alignmentSwitchedOn["customer:"+existingCustomer.ID] = true
+					}
 					customersToUpdate = append(customersToUpdate, configData.Governance.Customers[i])
 					governanceConfig.Customers[j] = configData.Governance.Customers[i]
 				} else {
@@ -4703,6 +4709,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 				if forceFileSync || existingTeam.ConfigHash != fileTeamHash {
 					logger.Debug("config hash mismatch for team %s, syncing from config file", newTeam.ID)
 					configData.Governance.Teams[i].ConfigHash = fileTeamHash
+					if !existingTeam.CalendarAligned && configData.Governance.Teams[i].CalendarAligned {
+						alignmentSwitchedOn["team:"+existingTeam.ID] = true
+					}
 					teamsToUpdate = append(teamsToUpdate, configData.Governance.Teams[i])
 					governanceConfig.Teams[j] = configData.Governance.Teams[i]
 				} else {
@@ -4814,6 +4823,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 					// keeps it too, and carrying it here keeps the in-memory copy in step.
 					if configData.Governance.VirtualKeys[i].Metadata == nil {
 						configData.Governance.VirtualKeys[i].Metadata = existingVirtualKey.Metadata
+					}
+					if !existingVirtualKey.CalendarAligned && configData.Governance.VirtualKeys[i].CalendarAligned {
+						alignmentSwitchedOn["key:"+existingVirtualKey.ID] = true
 					}
 					virtualKeysToUpdate = append(virtualKeysToUpdate, configData.Governance.VirtualKeys[i])
 					// With a store the snapshot keeps the stored row: the writer orders renames by it, and
@@ -5032,6 +5044,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 				found = true
 				if forceFileSync || existingModelConfig.ConfigHash != fileModelConfigHash {
 					logger.Debug("config hash mismatch for model config %s, syncing from config file", newModelConfig.ID)
+					if !existingModelConfig.CalendarAligned && configData.Governance.ModelConfigs[i].CalendarAligned {
+						alignmentSwitchedOn["mc:"+existingModelConfig.ID] = true
+					}
 					modelConfigsToUpdate = append(modelConfigsToUpdate, configData.Governance.ModelConfigs[i])
 					governanceConfig.ModelConfigs[j] = configData.Governance.ModelConfigs[i]
 				} else {
@@ -5051,6 +5066,9 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 				// The id never matches, so without the hash check every boot would rewrite the row
 				// from the file and revert what the dashboard changed.
 				if forceFileSync || adoptedHash != fileModelConfigHash {
+					if !governanceConfig.ModelConfigs[j].CalendarAligned && configData.Governance.ModelConfigs[i].CalendarAligned {
+						alignmentSwitchedOn["mc:"+governanceConfig.ModelConfigs[j].ID] = true
+					}
 					modelConfigsToUpdate = append(modelConfigsToUpdate, configData.Governance.ModelConfigs[i])
 					governanceConfig.ModelConfigs[j] = configData.Governance.ModelConfigs[i]
 				}
@@ -5149,7 +5167,8 @@ func syncGovernanceConfig(ctx context.Context, config *Config, configData *Confi
 			forceFileSync,
 			declaredBudgetIDs(configData.Governance.Budgets),
 			configData.Governance,
-			plan.clearedBudgetOwners)
+			plan.clearedBudgetOwners,
+			alignmentSwitchedOn)
 		if err != nil {
 			return nil, err
 		}
@@ -7464,6 +7483,8 @@ func updateGovernanceConfigInStore(
 	// clearedBudgetOwners are the owners prepareGovernanceFile took off budgets, read only to hold back
 	// the budgets of an entity an access profile governs, as before.
 	clearedBudgetOwners map[string]configstoreTables.TableBudget,
+	// alignmentSwitchedOn are the owners whose calendar_aligned this sync turns on, re-anchored at the end.
+	alignmentSwitchedOn map[string]bool,
 ) error {
 	logger.Debug("updating governance config in store with merged items")
 	err := func() error {
@@ -8167,6 +8188,25 @@ func updateGovernanceConfigInStore(
 					provider.BudgetID,
 					provider.RateLimitID,
 				)
+			}
+		}
+
+		// Owners whose calendar_aligned was switched on keep their spend: each open window moves onto the
+		// calendar boundary, as the API does. Left behind, the first reset sweep would clear it.
+		if len(alignmentSwitchedOn) > 0 {
+			saved := maps.Clone(alignmentSwitchedOn)
+			for id := range saved {
+				if key, ok := strings.CutPrefix(id, "key:"); ok && governed.keys[key] == governorUnknown {
+					delete(saved, id)
+				}
+			}
+			for _, mc := range modelConfigsToUpdate {
+				if governed.skipModelConfig(&mc) {
+					delete(saved, "mc:"+mc.ID)
+				}
+			}
+			if err := adoptCalendarAlignmentFromFile(ctx, config.ConfigStore, tx, saved, virtualKeysToUpdate); err != nil {
+				return err
 			}
 		}
 
@@ -9575,6 +9615,99 @@ func resolveMCPConfigClientIDs(
 	}
 
 	return resolvedConfigs
+}
+
+// adoptCalendarAlignmentFromFile re-anchors the budgets and rate limits of owners whose calendar_aligned
+// the sync switched on, in the sync's transaction, covering what the API does for the same switch: a key's
+// own limits and those of every model config scoped to it, a team's, a customer's, a model config's.
+func adoptCalendarAlignmentFromFile(ctx context.Context, store configstore.ConfigStore, tx *gorm.DB, owners map[string]bool, keys []configstoreTables.TableVirtualKey) error {
+	budgetIDs, rateLimitIDs := map[string]bool{}, map[string]bool{}
+	addBudgets := func(budgets []configstoreTables.TableBudget) {
+		for _, b := range budgets {
+			budgetIDs[b.ID] = true
+		}
+	}
+	addRateLimit := func(id *string) {
+		if id != nil && *id != "" {
+			rateLimitIDs[*id] = true
+		}
+	}
+	addModelConfigs := func(modelConfigs []configstoreTables.TableModelConfig) {
+		for _, mc := range modelConfigs {
+			addBudgets(mc.Budgets)
+			if mc.BudgetID != nil {
+				budgetIDs[*mc.BudgetID] = true
+			}
+			addRateLimit(mc.RateLimitID)
+		}
+	}
+	keyRateLimit := map[string]*string{}
+	for _, vk := range keys {
+		keyRateLimit[vk.ID] = vk.RateLimitID
+	}
+	var modelConfigIDs []string
+	for _, owner := range slices.Sorted(maps.Keys(owners)) {
+		kind, id, _ := strings.Cut(owner, ":")
+		switch kind {
+		case "key":
+			held, err := store.GetVirtualKeyBudgets(ctx, id, tx)
+			if err != nil {
+				return fmt.Errorf("failed to read budgets of virtual key %s: %w", id, err)
+			}
+			addBudgets(held)
+			addRateLimit(keyRateLimit[id])
+			providerConfigs, err := store.GetVirtualKeyProviderConfigs(ctx, id, tx)
+			if err != nil {
+				return fmt.Errorf("failed to read provider configs of virtual key %s: %w", id, err)
+			}
+			for _, pc := range providerConfigs {
+				pcBudgets, err := store.GetVirtualKeyProviderConfigBudgets(ctx, pc.ID, tx)
+				if err != nil {
+					return fmt.Errorf("failed to read budgets of provider config %d: %w", pc.ID, err)
+				}
+				addBudgets(pcBudgets)
+				addRateLimit(pc.RateLimitID)
+			}
+			scoped, err := store.GetModelConfigsByScopeAndScopeIDs(ctx, configstoreTables.ModelConfigScopeVirtualKey, []string{id}, tx)
+			if err != nil {
+				return fmt.Errorf("failed to read model configs of virtual key %s: %w", id, err)
+			}
+			addModelConfigs(scoped)
+		case "team":
+			team, err := store.GetTeam(ctx, id, tx)
+			if err != nil {
+				return fmt.Errorf("failed to read team %s: %w", id, err)
+			}
+			addBudgets(team.Budgets)
+			addRateLimit(team.RateLimitID)
+		case "customer":
+			customer, err := store.GetCustomer(ctx, id, tx)
+			if err != nil {
+				return fmt.Errorf("failed to read customer %s: %w", id, err)
+			}
+			addBudgets(customer.Budgets)
+			addRateLimit(customer.RateLimitID)
+		case "mc":
+			modelConfigIDs = append(modelConfigIDs, id)
+		}
+	}
+	modelConfigs, err := store.GetModelConfigsByIDs(ctx, modelConfigIDs, tx)
+	if err != nil {
+		return fmt.Errorf("failed to read model configs: %w", err)
+	}
+	addModelConfigs(modelConfigs)
+	now := time.Now()
+	for _, id := range slices.Sorted(maps.Keys(budgetIDs)) {
+		if _, err := store.AdoptBudgetCalendarAlignment(ctx, id, now, tx); err != nil && !errors.Is(err, configstore.ErrNotFound) {
+			return fmt.Errorf("failed to re-anchor budget %s on its calendar boundary: %w", id, err)
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(rateLimitIDs)) {
+		if _, err := store.AdoptRateLimitCalendarAlignment(ctx, id, now, tx); err != nil && !errors.Is(err, configstore.ErrNotFound) {
+			return fmt.Errorf("failed to re-anchor rate limit %s on its calendar boundaries: %w", id, err)
+		}
+	}
+	return nil
 }
 
 // orderVirtualKeyUpdates orders key updates so one that releases a stored name or active value comes

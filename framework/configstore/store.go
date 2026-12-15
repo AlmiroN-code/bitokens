@@ -553,6 +553,13 @@ type ConfigStore interface {
 	UpdateRateLimitUsage(ctx context.Context, id string, tokenCurrentUsage int64, requestCurrentUsage int64, tx ...*gorm.DB) error
 	// LockBudgetsForUpdate and LockRateLimitsForUpdate lock the given rows in id order for the rest of
 	// tx, the order the usage dump writes them in. No-ops where the database has no row locks.
+	// AdoptBudgetCalendarAlignment and AdoptRateLimitCalendarAlignment move an open window's boundary
+	// forward onto the calendar grid when its owner switches calendar alignment on, keeping its usage.
+	// Boundaries only move forward. They report whether the row moved.
+	AdoptBudgetCalendarAlignment(ctx context.Context, budgetID string, now time.Time, tx ...*gorm.DB) (bool, error)
+	AdoptRateLimitCalendarAlignment(ctx context.Context, rateLimitID string, now time.Time, tx ...*gorm.DB) (bool, error)
+	// GetModelConfigsByIDs loads model configs by id with their budgets and rate limit.
+	GetModelConfigsByIDs(ctx context.Context, ids []string, tx ...*gorm.DB) ([]tables.TableModelConfig, error)
 	// DetachBudgets takes budgets off every owner, keeping their usage, so deleting the owner leaves them.
 	DetachBudgets(ctx context.Context, ids []string, tx *gorm.DB) error
 	// DetachRateLimits clears the listed owners' links to the given rate limits, so deleting those owners
