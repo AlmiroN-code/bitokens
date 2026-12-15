@@ -485,6 +485,21 @@ BifrostResponseChoice:
       type: integer
     finish_reason:
       type: string
+    stop_sequence:
+      type: string
+      description: The custom stop sequence that ended generation, when the provider reports it. finish_reason is "stop". Not in OpenAI's spec.
+    stop_details:
+      $ref: './responses.yaml#/ResponsesStopDetails'
+      description: Refusal detail, when the provider reports one. Not in OpenAI's spec.
+    stop_reason:
+      oneOf:
+        - type: string
+        - type: integer
+      description: The provider's own stop reason, passed through unchanged (for example Anthropic's end_turn or Bedrock's stopReason). vLLM sends the matched stop string, or an integer token id when a stop token ended generation. Not in OpenAI's spec.
+    stop:
+      type: string
+      deprecated: true
+      description: Deprecated; use stop_sequence. Removed in the next release.
     log_probs:
       $ref: '#/BifrostLogProbs'
     text:
