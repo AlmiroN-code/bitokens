@@ -1,286 +1,154 @@
-# Bifrost AI Gateway
+# biTokens
 
-<a href="https://trendshift.io/repositories/14529?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-14529" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/14529" alt="maximhq%2Fbifrost | Trendshift" width="250" height="55"/></a>
+Русскоязычный шлюз (reseller-форк [Bifrost](https://github.com/maximhq/bifrost)) под модель продажи доступа к ключам, закупленным на маркетплейсах.
 
-[![Discord badge](https://img.shields.io/badge/Discord-Join%20Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/exN5KAydbU)
-[![codecov](https://codecov.io/gh/maximhq/bifrost/branch/main/graph/badge.svg)](https://codecov.io/gh/maximhq/bifrost)
-![Docker Pulls](https://img.shields.io/docker/pulls/maximhq/bifrost)
-[<img src="https://run.pstmn.io/button.svg" alt="Run In Postman" style="width: 95px; height: 21px;">](https://app.getpostman.com/run-collection/31642484-2ba0e658-4dcd-49f4-845a-0c7ed745b916?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D31642484-2ba0e658-4dcd-49f4-845a-0c7ed745b916%26entityType%3Dcollection%26workspaceId%3D63e853c8-9aec-477f-909c-7f02f543150e)
-[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/bifrost)](https://artifacthub.io/packages/search?repo=bifrost)
-[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/maximhq/bifrost?utm_source=badge)
-[![License](https://img.shields.io/github/license/maximhq/bifrost)](LICENSE)
+- Доступ и тарифы для клиентов — в **New API** (`https://newapi.test`).
+- **biTokens** — технический / резервный роутер (failover, виртуальные ключи, лимиты) на `https://bifrost.test`, плюс собственный вход в дашборд через **OIDC SSO**.
 
-## The fastest way to build AI applications that never go down
+Репозиторий: `git@github.com:AlmiroN-code/bitokens.git`, форк от `maximhq/bifrost`, база — тег `transports/v2.9.1` (Apache 2.0).
 
-Bifrost is a high-performance AI gateway that unifies access to 23+ providers (OpenAI, Anthropic, AWS Bedrock, Google Vertex, and more) through a single OpenAI-compatible API. Deploy in seconds with zero configuration and get automatic failover, load balancing, semantic caching, and enterprise-grade features.
+## Что отличается от upstream
 
-## Quick Start
+| Что | Где | Зачем |
+|---|---|---|
+| OIDC SSO-вход в дашборд (authorization code + PKCE, state, nonce) | `transports/bifrost-http/handlers/ssologin.go`, `server.go`, `middlewares.go`, `ui/app/_fallbacks/enterprise/components/login/loginView.tsx` | В корпоративной лицензии SSO платное; здесь своё |
+| Бренд **biTokens** (title, лоадер, лого, favicon, строки локалей) | `ui/index.html`, `ui/public/bitokens-*`, `ui/lib/hooks/useBranding.ts`, `ui/locales/*/*.json` | Отвязаться от бренда Bifrost |
+| Копия Dockerfile для сборки | `transports/Dockerfile.local` | Сборка форка |
 
-![Get started](./docs/media/getting-started.png)
+Внутренние имена **не менялись** намеренно: env `BIFROST_*`, префиксы `/api/*`, cookie, Go-модуль, имя бинарника, БД. Это оставляет базу совместимой с upstream — обновление делается `git rebase`/cherry-pick поверх тегов `transports/v2.x.y`.
 
-**Go from zero to production-ready AI gateway in under a minute.**
-
-**Step 1:** Start Bifrost Gateway
+## Сборка
 
 ```bash
-# Install and run locally
-npx -y @maximhq/bifrost
-
-# Or use Docker
-docker run -p 8080:8080 maximhq/bifrost
+docker build --build-arg VERSION=2.9.1-bitokens -f transports/Dockerfile.local -t bifrost-fork:sso .
 ```
 
-**Step 2:** Configure via Web UI
+Нужен Docker Hub (загрузка `golang:1.27.4-alpine`, `node`, `alpine`) и ~7 минут. UI собирается `npm run build-enterprise` (`vite build && npm run typecheck`).
 
-```bash
-# Open the built-in web interface
-open http://localhost:8080
+## Запуск
+
+Обязательные переменные:
+
+```env
+APP_HOST=0.0.0.0
+APP_PORT=8080
+APP_DIR=/app/data
+LOG_LEVEL=info
+LOG_STYLE=json
+BIFROST_SETUP_TOKEN=<секрет первичной настройки>
 ```
 
-**Step 3:** Make your first API call
+```bash
+docker run -d --name bifrost --restart unless-stopped \
+  -p 127.0.0.1:8081:8080 \
+  -e APP_HOST=0.0.0.0 -e APP_PORT=8080 -e APP_DIR=/app/data \
+  -e BIFROST_SETUP_TOKEN=<секрет> \
+  -v bifrost_data:/data \
+  bifrost-fork:sso
+```
+
+Первый вход в панель — с `BIFROST_SETUP_TOKEN` (`docker logs bifrost | grep -i setup` покажет ссылку), далее задаётся логин/пароль администратора.
+
+## OIDC SSO вход в дашборд
+
+SSO работает для входа в **админскую панель biTokens**. Он не влияет на прокси-AI-эндпоинты и на New API.
+
+### Эндпоинты
+
+| Метод | Путь | Авторизация | Описание |
+|---|---|---|---|
+| `GET` | `/api/sso/config` | публичный | `{"enabled": false}` или `{"enabled": true, "display_name": "..."}` |
+| `GET` | `/api/sso/login?next=/...` | публичный | 302 к IdP (`code_challenge` S256, `state`, `nonce`) |
+| `GET` | `/api/sso/callback` | публичный | обмен кода на токены, проверка claims, создание сессии, 302 на `next` |
+| `PUT` | `/api/sso/admin/config` | admin-сессия (cookie `token`) | сохранить конфиг SSO |
+
+### Шаг 1. Создать OIDC-приложение у провайдера
+
+Подходит любой OIDC-провайдер: Keycloak, Authentik, Authelia, GitLab, Dex, Pocket ID, Google Workspace и т.д.
+
+Нужны:
+- **Issuer URL** — корень провайдера, например `https://id.example.com/realms/main` (из него читается `/.well-known/openid-configuration` с `authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`). Для Keycloak это `https://<host>/realms/<realm>`, для Authentik — `https://<host>/application/o/<slug>/`, для Google — `https://accounts.google.com`.
+- **Redirect URI (Callback URL)** — `https://bifrost.test/api/sso/callback` (или свой домен, на котором открывается панель).
+- **Client ID** и **Client Secret** — конфиденциальный клиент (confidential client).
+
+Scopes: `openid email profile`. Если IdP реально находится за пределами машины с biTokens, redirect URI должен быть доступен из браузера, а token endpoint — с сервера.
+
+### Шаг 2. Сохранить конфиг в biTokens
+
+Сначала получите админ-сессию:
 
 ```bash
-curl -X POST http://localhost:8080/v1/chat/completions \
-  -H "Content-Type: application/json" \
+curl -sk -i https://bifrost.test/api/session/login \
+  -H 'content-type: application/json' \
+  -d '{"username":"<логин>","password":"<пароль>"}' | grep -i '^set-cookie'
+# → token=<...>; Path=/; HttpOnly; SameSite=Lax
+```
+
+Затем залейте конфиг (все поля):
+
+```bash
+curl -sk -X PUT https://bifrost.test/api/sso/admin/config \
+  -H 'content-type: application/json' \
+  -H 'Authorization: Bearer <session-token>' \
   -d '{
-    "model": "openai/gpt-4o-mini",
-    "messages": [{"role": "user", "content": "Hello, Bifrost!"}]
+    "enabled": true,
+    "display_name": "Keycloak",
+    "issuer_url": "https://id.example.com/realms/main",
+    "client_id": "<client-id>",
+    "client_secret": "<client-secret>",
+    "scopes": ["openid","email","profile"],
+    "allowed_emails": [],
+    "allowed_domains": ["example.com"],
+    "group_claim": "groups",
+    "allowed_groups": [],
+    "redirect_url": "https://bifrost.test/api/sso/callback",
+    "allow_password_login": true
   }'
 ```
 
-**That's it!** Your AI gateway is running with a web interface for visual configuration, real-time monitoring, and analytics.
+Поля:
 
-**Complete Setup Guides:**
+| Поле | Значение |
+|---|---|
+| `enabled` | включает кнопку SSO на странице входа |
+| `display_name` | подпись на кнопке: «Войти через **display_name**» |
+| `issuer_url`, `client_id`, `client_secret` | обязательны при `enabled: true` |
+| `scopes` | по умолчанию `["openid","email","profile"]` |
+| `allowed_emails` | белый список e-mail; пусто — без ограничения |
+| `allowed_domains` | белый список доменов e-mail; пусто — без ограничения |
+| `group_claim` | claim с группами в токене (по умолчанию `groups`) |
+| `allowed_groups` | пускать только членов этих групп; пусто — всем |
+| `redirect_url` | если пусто — вычисляется из `Host` + `/api/sso/callback` |
+| `allow_password_login` | оставлять вход по логину/паролю рядом с SSO |
 
-- [Gateway Setup](https://docs.getbifrost.ai/quickstart/gateway/setting-up) - HTTP API deployment
-- [Go SDK Setup](https://docs.getbifrost.ai/quickstart/go-sdk/setting-up) - Direct integration
+Ваш провайдер может выдавать группы через claim `groups` только при отдельном scope/mapper — настройте, иначе `allowed_groups` не сработает.
 
----
-
-## Enterprise Deployments
-
-Bifrost supports enterprise-grade, private deployments for teams running production AI systems at scale.
-In addition to private networking, custom security controls, and governance, enterprise deployments unlock advanced capabilities including adaptive load balancing, clustering, guardrails, MCP gateway, and other features designed for enterprise-grade scale and reliability.
-
-<img src=".github/assets/features.png" alt="Book a Demo" width="100%" style="margin-top:5px;"/>
-
-
-<div align="center" style="display: flex; flex-direction: column;">
-  <a href="https://calendly.com/maximai/bifrost-demo">
-    <img src=".github/assets/book-demo-button.png" alt="Book a Demo" width="170" style="margin-top:5px;"/>
-  </a>
-  <div>
-  <a href="https://www.getmaxim.ai/bifrost/enterprise" target="_blank" rel="noopener noreferrer">Explore enterprise capabilities</a>
-  </div>
-</div>
-
----
-
-## Key Features
-
-### Core Infrastructure
-
-- **[Unified Interface](https://docs.getbifrost.ai/providers/supported-providers/overview)** - Single OpenAI-compatible API for all providers
-- **[Multi-Provider Support](https://docs.getbifrost.ai/quickstart/gateway/provider-configuration)** - OpenAI, Anthropic, AWS Bedrock, Google Vertex, Azure, Cerebras, Cohere, Mistral, Ollama, Groq, and more
-- **[Automatic Fallbacks](https://docs.getbifrost.ai/features/retries-and-fallbacks)** - Seamless failover between providers and models with zero downtime
-- **[Load Balancing](https://docs.getbifrost.ai/features/retries-and-fallbacks)** - Intelligent request distribution across multiple API keys and providers
-
-### Advanced Features
-
-- **[Model Context Protocol (MCP)](https://docs.getbifrost.ai/mcp/overview)** - Enable AI models to use external tools (filesystem, web search, databases)
-- **[Semantic Caching](https://docs.getbifrost.ai/features/semantic-caching)** - Intelligent response caching based on semantic similarity to reduce costs and latency
-- **[Multimodal Support](https://docs.getbifrost.ai/quickstart/gateway/streaming)** - Support for text, images, audio, and streaming, all behind a common interface.
-- **[Custom Plugins](https://docs.getbifrost.ai/enterprise/custom-plugins)** - Extensible middleware architecture for analytics, monitoring, and custom logic
-- **[Governance](https://docs.getbifrost.ai/features/governance/virtual-keys)** - Usage tracking, rate limiting, and fine-grained access control
-
-### Enterprise & Security
-
-- **[Budget Management](https://docs.getbifrost.ai/features/governance/budget-and-limits)** - Hierarchical cost control with virtual keys, teams, and customer budgets
-- **[User Provisioning (OIDC)](https://docs.getbifrost.ai/enterprise/user-provisioning)** - OAuth 2.0 / OIDC login with background directory sync for teams, roles, and business units
-- **[Observability](https://docs.getbifrost.ai/features/observability/default)** - Native Prometheus metrics, distributed tracing, and comprehensive logging
-- **[Secrets Management](https://docs.getbifrost.ai/deployment-guides/config-json#environment-variable-references)** - Secure API key management with environment variables and deployment secrets
-
-### Developer Experience
-
-- **[Zero-Config Startup](https://docs.getbifrost.ai/quickstart/gateway/setting-up)** - Start immediately with dynamic provider configuration
-- **[Drop-in Replacement](https://docs.getbifrost.ai/features/drop-in-replacement)** - Replace OpenAI/Anthropic/GenAI APIs with one line of code
-- **[SDK Integrations](https://docs.getbifrost.ai/integrations/what-is-an-integration)** - Native support for popular AI SDKs with zero code changes
-- **[Configuration Flexibility](https://docs.getbifrost.ai/quickstart/gateway/provider-configuration)** - Web UI, API-driven, or file-based configuration options
-
----
-
-## Repository Structure
-
-Bifrost uses a modular architecture for maximum flexibility:
-
-```text
-bifrost/
-├── npx/                 # NPX script for easy installation
-├── core/                # Core functionality and shared components
-│   ├── providers/       # Provider-specific implementations (OpenAI, Anthropic, etc.)
-│   ├── schemas/         # Interfaces and structs used throughout Bifrost
-│   └── bifrost.go       # Main Bifrost implementation
-├── framework/           # Framework components for data persistence
-│   ├── configstore/     # Configuration storage backends
-│   ├── logstore/        # Request logging storage backends
-│   └── vectorstore/     # Vector storages
-├── transports/          # HTTP gateway and other interface layers
-│   └── bifrost-http/    # HTTP transport implementation
-├── ui/                  # Web interface for HTTP gateway
-├── plugins/             # Extensible plugin system
-│   ├── governance/      # Budget management and access control
-│   ├── jsonparser/      # JSON parsing and manipulation utilities
-│   ├── logging/         # Request logging and analytics
-│   ├── maxim/           # Maxim's observability integration
-│   ├── mocker/          # Mock responses for testing and development
-│   ├── semanticcache/   # Intelligent response caching
-│   └── telemetry/       # Monitoring and observability
-├── docs/                # Documentation and guides
-└── tests/               # Comprehensive test suites
-```
-
----
-
-## Getting Started Options
-
-Choose the deployment method that fits your needs:
-
-### 1. Gateway (HTTP API)
-
-**Best for:** Language-agnostic integration, microservices, and production deployments
+Проверка, что включилось:
 
 ```bash
-# NPX - Get started in 30 seconds
-npx -y @maximhq/bifrost
-
-# Docker - Production ready
-docker run -p 8080:8080 -v $(pwd)/data:/app/data maximhq/bifrost
+curl -sk https://bifrost.test/api/sso/config
+# {"enabled":true,"display_name":"Keycloak"}
+curl -sk -o /dev/null -w '%{redirect_url}\n' 'https://bifrost.test/api/sso/login?next=/'
+# → https://id.example.com/.../authorize?response_type=code&client_id=...&redirect_uri=...
 ```
 
-**Features:** Web UI, real-time monitoring, multi-provider management, zero-config startup
+### Шаг 3. Вход
 
-**Learn More:** [Gateway Setup Guide](https://docs.getbifrost.ai/quickstart/gateway/setting-up)
+Откройте `https://bifrost.test/login` — появится кнопка «Войти через Keycloak». Она ведёт на `/api/sso/login?next=/...`; после входа на IdP браузер возвращается на `/api/sso/callback`, biTokens создаёт сессию (24 часа, cookie `token`) и переводит на `next` (по умолчанию `/`).
 
-### 2. Go SDK
+### Ограничения
 
-**Best for:** Direct Go integration with maximum performance and control
+- Подпись `id_token` сейчас **не проверяется** (claims читаются из JWT, а токен приходит напрямую от token endpoint по TLS). Для боевого включения в интернет нужен go-oidc/JWKS-verifier.
+- `nonce` проверяется мягко (только если IdP вернул его в claims).
+- `client_secret` хранится в БД открытым текстом, как и пароль админа.
+- Ключ конфига в `governance_config`: `sso_login_config`.
 
-```bash
-go get github.com/maximhq/bifrost/core
-```
+## Разработка
 
-**Features:** Native Go APIs, embedded deployment, custom middleware integration
+- Локальная копия: `/home/almir/bifrost-fork/bifrost`, ветка `reseller-sso`.
+- Форк: `https://github.com/AlmiroN-code/bitokens`.
+- Обновление upstream: `git fetch upstream && git rebase transports/v2.x.y` (переменные/пути/ключи не менялись, конфликтов быть почти не должно; в локалях правились только значения, не ключи).
 
-**Learn More:** [Go SDK Guide](https://docs.getbifrost.ai/quickstart/go-sdk/setting-up)
+## Лицензия
 
-### 3. Drop-in Replacement
-
-**Best for:** Migrating existing applications with zero code changes
-
-```diff
-# OpenAI SDK
-- base_url = "https://api.openai.com"
-+ base_url = "http://localhost:8080/openai"
-
-# Anthropic SDK
-- base_url = "https://api.anthropic.com"
-+ base_url = "http://localhost:8080/anthropic"
-
-# Google GenAI SDK
-- api_endpoint = "https://generativelanguage.googleapis.com"
-+ api_endpoint = "http://localhost:8080/genai"
-```
-
-**Learn More:** [Integration Guides](https://docs.getbifrost.ai/integrations/what-is-an-integration)
-
----
-
-## Performance
-
-Bifrost adds virtually zero overhead to your AI requests. In sustained 5,000 RPS benchmarks, the gateway added only **11 µs** of overhead per request.
-
-| Metric | t3.medium | t3.xlarge | Improvement |
-|--------|-----------|-----------|-------------|
-| Added latency (Bifrost overhead) | 59 µs | **11 µs** | **-81%** |
-| Success rate @ 5k RPS | 100% | 100% | No failed requests |
-| Avg. queue wait time | 47 µs | **1.67 µs** | **-96%** |
-| Avg. request latency (incl. provider) | 2.12 s | **1.61 s** | **-24%** |
-
-**Key Performance Highlights:**
-
-- **Perfect Success Rate** - 100% request success rate even at 5k RPS
-- **Minimal Overhead** - Less than 15 µs additional latency per request
-- **Efficient Queuing** - Sub-microsecond average wait times
-- **Fast Key Selection** - ~10 ns to pick weighted API keys
-
-**Complete Benchmarks:** [Performance Analysis](https://docs.getbifrost.ai/benchmarking/getting-started)
-
----
-
-## Documentation
-
-**Complete Documentation:** [https://docs.getbifrost.ai](https://docs.getbifrost.ai)
-
-### Quick Start
-
-- [Gateway Setup](https://docs.getbifrost.ai/quickstart/gateway/setting-up) - HTTP API deployment in 30 seconds
-- [Go SDK Setup](https://docs.getbifrost.ai/quickstart/go-sdk/setting-up) - Direct Go integration
-- [Provider Configuration](https://docs.getbifrost.ai/quickstart/gateway/provider-configuration) - Multi-provider setup
-
-### Features
-
-- [Multi-Provider Support](https://docs.getbifrost.ai/providers/supported-providers/overview) - Single API for all providers
-- [MCP Integration](https://docs.getbifrost.ai/mcp/overview) - External tool calling
-- [Semantic Caching](https://docs.getbifrost.ai/features/semantic-caching) - Intelligent response caching
-- [Fallbacks & Load Balancing](https://docs.getbifrost.ai/features/retries-and-fallbacks) - Reliability features
-- [Budget Management](https://docs.getbifrost.ai/features/governance/budget-and-limits) - Cost control and governance
-
-### Integrations
-
-- [OpenAI SDK](https://docs.getbifrost.ai/integrations/openai-sdk/overview) - Drop-in OpenAI replacement
-- [Anthropic SDK](https://docs.getbifrost.ai/integrations/anthropic-sdk/overview) - Drop-in Anthropic replacement
-- [AWS Bedrock SDK](https://docs.getbifrost.ai/integrations/bedrock-sdk/overview) - AWS Bedrock integration
-- [Google GenAI SDK](https://docs.getbifrost.ai/integrations/genai-sdk/overview) - Drop-in GenAI replacement
-- [LiteLLM SDK](https://docs.getbifrost.ai/integrations/litellm-sdk) - LiteLLM integration
-- [LangChain SDK](https://docs.getbifrost.ai/integrations/langchain-sdk) - LangChain integration
-
-### Enterprise
-
-- [Custom Plugins](https://docs.getbifrost.ai/enterprise/custom-plugins) - Extend functionality
-- [Clustering](https://docs.getbifrost.ai/enterprise/clustering) - Multi-node deployment
-- [Secrets Management](https://docs.getbifrost.ai/deployment-guides/config-json#environment-variable-references) - Secure key management
-- [Production Deployment](https://docs.getbifrost.ai/deployment-guides/k8s) - Scaling and monitoring
-
----
-
-## Need Help?
-
-**[Join our Discord](https://discord.gg/exN5KAydbU)** for community support and discussions.
-
-Get help with:
-
-- Quick setup assistance and troubleshooting
-- Best practices and configuration tips
-- Community discussions and support
-- Real-time help with integrations
-
----
-
-## Contributing
-
-We welcome contributions of all kinds! See our [Contributing Guide](https://docs.getbifrost.ai/contributing/setting-up-repo) for:
-
-- Setting up the development environment
-- Code conventions and best practices
-- How to submit pull requests
-- Building and testing locally
-
-For development requirements and build instructions, see our [Development Setup Guide](https://docs.getbifrost.ai/contributing/setting-up-repo#development-environment-setup).
-
----
-
-## License
-
-This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
-
-Built with ❤️ by [Maxim](https://github.com/maximhq)
+Apache 2.0 (см. `LICENSE`). Оригинальные права и товарные знаки принадлежат Maxim / Bifrost; `biTokens` — собственное имя форка.
