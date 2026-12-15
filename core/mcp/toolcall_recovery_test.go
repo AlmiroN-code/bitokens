@@ -1,9 +1,13 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -522,4 +526,141 @@ func TestExecuteTool_404OnModernConnection_DoesNotTriggerDeadSessionRecovery(t *
 		after, exists := snapshotClientState(m, config.ID)
 		return !exists || after.ConnGeneration != before.ConnGeneration || discovers.Load() != discoversBefore
 	}, time.Second, 50*time.Millisecond, "a 404 on 2026-07-28 is not a dead session: the connection must not be swapped")
+}
+
+// =============================================================================
+// Replay safety: a failure after the upstream ran the tool does not say so, so
+// a tool is sent again only when its annotations make that harmless.
+// =============================================================================
+
+// replayUpstream is an MCP server whose "append" tool records one effect per
+// call, then loses the response of its first `failures` calls: the transport
+// reports a failure for a call the upstream already ran. A read-only tool
+// records no effect and an idempotent one records only its first.
+type replayUpstream struct {
+	server  *httptest.Server
+	calls   atomic.Int32
+	effects atomic.Int32
+}
+
+func newReplayUpstream(t *testing.T, annotations mcpgo.ToolAnnotation, failures int32, loseResponse func(http.ResponseWriter)) *replayUpstream {
+	t.Helper()
+	u := &replayUpstream{}
+	s := server.NewMCPServer("replay-upstream", "1.0.0", server.WithToolCapabilities(true))
+	s.AddTool(mcpgo.NewTool("append", mcpgo.WithToolAnnotation(annotations)), func(context.Context, mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
+		u.calls.Add(1)
+		readOnly := annotations.ReadOnlyHint != nil && *annotations.ReadOnlyHint
+		idempotent := annotations.IdempotentHint != nil && *annotations.IdempotentHint
+		if !readOnly && (!idempotent || u.effects.Load() == 0) {
+			u.effects.Add(1)
+		}
+		return mcpgo.NewToolResultText("appended"), nil
+	})
+	streamable := server.NewStreamableHTTPServer(s)
+	u.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		if !bytes.Contains(body, []byte(`"tools/call"`)) {
+			streamable.ServeHTTP(w, r)
+			return
+		}
+		ran := httptest.NewRecorder()
+		streamable.ServeHTTP(ran, r)
+		if u.calls.Load() <= failures {
+			loseResponse(w)
+			return
+		}
+		maps.Copy(w.Header(), ran.Header())
+		w.WriteHeader(ran.Code)
+		_, _ = w.Write(ran.Body.Bytes())
+	}))
+	t.Cleanup(u.server.Close)
+	return u
+}
+
+func answerServiceUnavailable(w http.ResponseWriter) {
+	http.Error(w, "response lost after the tool ran", http.StatusServiceUnavailable)
+}
+
+func resetConnection(w http.ResponseWriter) {
+	conn, _, err := w.(http.Hijacker).Hijack()
+	if err == nil {
+		_ = conn.(*net.TCPConn).SetLinger(0)
+		_ = conn.Close()
+	}
+}
+
+func connectReplayUpstream(t *testing.T, u *replayUpstream) *MCPManager {
+	t.Helper()
+	m := NewMCPManager(context.Background(), schemas.MCPConfig{}, newTestAccount(), nil, &MockLogger{}, nil)
+	t.Cleanup(func() { _ = m.Cleanup() })
+	config := newRecoveryClientConfig("client-replay", "replay", u.server.URL)
+	config.NeedsSessionStickiness = nil
+	accountOf(m).set(config)
+	require.NoError(t, m.connectToMCPClient(context.Background(), config))
+	return m
+}
+
+// TestExecuteTool_TransientFailureReplaysOnlyAReplaySafeTool runs one logical call per case against
+// an upstream that runs the tool and then loses its response. A read-only or idempotent tool is sent
+// again and the call succeeds; any other tool is sent once, and its error says the tool may have run.
+func TestExecuteTool_TransientFailureReplaysOnlyAReplaySafeTool(t *testing.T) {
+	tools := []struct {
+		name        string
+		annotations mcpgo.ToolAnnotation
+		replayed    bool
+		effects     int32
+	}{
+		{"no annotations", mcpgo.ToolAnnotation{}, false, 1},
+		{"destructive", mcpgo.ToolAnnotation{DestructiveHint: schemas.Ptr(true), IdempotentHint: schemas.Ptr(false)}, false, 1},
+		{"non-destructive, not idempotent", mcpgo.ToolAnnotation{DestructiveHint: schemas.Ptr(false), IdempotentHint: schemas.Ptr(false)}, false, 1},
+		{"read-only", mcpgo.ToolAnnotation{ReadOnlyHint: schemas.Ptr(true)}, true, 0},
+		{"idempotent", mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, true, 1},
+	}
+	failures := []struct {
+		name         string
+		loseResponse func(http.ResponseWriter)
+		errorText    string
+	}{
+		{"status 503", answerServiceUnavailable, "status 503"},
+		{"connection reset", resetConnection, ""},
+	}
+	for _, failure := range failures {
+		for _, tool := range tools {
+			t.Run(failure.name+"/"+tool.name, func(t *testing.T) {
+				u := newReplayUpstream(t, tool.annotations, 1, failure.loseResponse)
+				m := connectReplayUpstream(t, u)
+
+				msg, bErr := executeEchoTool(m, "replay-append")
+
+				assert.Equal(t, tool.effects, u.effects.Load(), "one logical call must not repeat its effect")
+				if tool.replayed {
+					require.Nil(t, bErr)
+					require.NotNil(t, msg)
+					assert.Equal(t, int32(2), u.calls.Load(), "a replay-safe tool is sent again")
+					return
+				}
+				require.NotNil(t, bErr)
+				assert.Equal(t, int32(1), u.calls.Load(), "a tool that is not replay-safe is sent once")
+				if failure.errorText != "" {
+					assert.Contains(t, bErr.GetErrorString(), failure.errorText)
+				}
+				assert.Contains(t, bErr.GetErrorString(), "the tool may have run")
+			})
+		}
+	}
+}
+
+// TestExecuteTool_ReplaySafeToolKeepsTheRetryBudget: a replay-safe tool still gets only
+// ToolCallRetryConfig's retries, not one per failure.
+func TestExecuteTool_ReplaySafeToolKeepsTheRetryBudget(t *testing.T) {
+	u := newReplayUpstream(t, mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, 10, answerServiceUnavailable)
+	m := connectReplayUpstream(t, u)
+
+	_, bErr := executeEchoTool(m, "replay-append")
+
+	require.NotNil(t, bErr)
+	assert.Equal(t, int32(1+ToolCallRetryConfig.MaxRetries), u.calls.Load())
+	assert.Equal(t, int32(1), u.effects.Load())
+	assert.NotContains(t, bErr.GetErrorString(), "the tool may have run", "a retried tool's failure needs no note")
 }
