@@ -553,6 +553,9 @@ type ConfigStore interface {
 	UpdateRateLimitUsage(ctx context.Context, id string, tokenCurrentUsage int64, requestCurrentUsage int64, tx ...*gorm.DB) error
 	// LockBudgetsForUpdate and LockRateLimitsForUpdate lock the given rows in id order for the rest of
 	// tx, the order the usage dump writes them in. No-ops where the database has no row locks.
+	// SetBudgetOwner sets a budget's owner columns to owner's and clears the others; nil detaches it.
+	// Usage and last_reset are kept.
+	SetBudgetOwner(ctx context.Context, budgetID string, owner *tables.TableBudget, tx ...*gorm.DB) error
 	LockBudgetsForUpdate(ctx context.Context, ids []string, tx *gorm.DB) error
 	LockRateLimitsForUpdate(ctx context.Context, ids []string, tx *gorm.DB) error
 

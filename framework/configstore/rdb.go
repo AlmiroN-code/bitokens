@@ -6518,6 +6518,31 @@ func (s *RDBConfigStore) LockRateLimitsForUpdate(ctx context.Context, ids []stri
 	return nil
 }
 
+// SetBudgetOwner points a budget at the owner columns of owner (team, virtual key, provider config, model
+// config, customer) and clears the rest; a nil owner detaches it. Usage, last_reset and business_unit_id
+// are left as they are, so the budget keeps its spend across the move.
+func (s *RDBConfigStore) SetBudgetOwner(ctx context.Context, budgetID string, owner *tables.TableBudget, tx ...*gorm.DB) error {
+	db := s.DB()
+	if len(tx) > 0 && tx[0] != nil {
+		db = tx[0]
+	}
+	columns := map[string]any{"team_id": nil, "virtual_key_id": nil, "provider_config_id": nil, "model_config_id": nil, "customer_id": nil}
+	if owner != nil {
+		columns["team_id"], columns["virtual_key_id"], columns["provider_config_id"] = owner.TeamID, owner.VirtualKeyID, owner.ProviderConfigID
+		columns["model_config_id"], columns["customer_id"] = owner.ModelConfigID, owner.CustomerID
+	}
+	columns["updated_at"] = time.Now()
+	result := db.WithContext(ctx).Session(&gorm.Session{SkipHooks: true}).Model(&tables.TableBudget{}).
+		Where("id = ?", budgetID).Updates(columns)
+	if result.Error != nil {
+		return s.parseGormError(result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // UpdateBudgetUsage updates only the current_usage field of a budget.
 // Uses SkipHooks to avoid triggering BeforeSave validation since we're only updating usage.
 func (s *RDBConfigStore) UpdateBudgetUsage(ctx context.Context, id string, currentUsage float64, tx ...*gorm.DB) error {
