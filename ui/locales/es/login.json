@@ -86,5 +86,6 @@
 		"verifyFailed": "No se pudo verificar este código. Vuelve a iniciar la sesión desde tu terminal.",
 		"invalidLink": "El enlace de inicio de sesión no es una dirección web válida. Revisa la URL del emisor configurada en el gateway.",
 		"unreachable": "No se pudo conectar con Bifrost. Comprueba tu conexión e inténtalo de nuevo."
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

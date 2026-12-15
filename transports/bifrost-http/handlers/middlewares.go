@@ -2097,6 +2097,9 @@ var apiSystemWhitelistedRoutes = []string{
 	// Idempotent: the handler clears the cookie and returns 200 whether or
 	// not a session token is present, so a repeat logout must not 401 here.
 	"/api/session/logout",
+	"/api/sso/config",
+	"/api/sso/login",
+	"/api/sso/callback",
 	"/api/oauth/callback",
 	// Client ID Metadata Document
 	"/api/oauth/client-metadata.json",

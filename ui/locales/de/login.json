@@ -86,5 +86,6 @@
 		"verifyFailed": "Dieser Code konnte nicht überprüft werden. Starte die Anmeldung in deinem Terminal erneut.",
 		"invalidLink": "Der Anmeldelink ist keine gültige Webadresse. Prüfe die Issuer-URL-Einstellung des Gateways.",
 		"unreachable": "Bifrost ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

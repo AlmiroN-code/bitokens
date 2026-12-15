@@ -86,5 +86,6 @@
 		"verifyFailed": "無法驗證此代碼。請從終端機重新開始登入。",
 		"invalidLink": "登入連結不是有效的網址。請檢查閘道的簽發者 URL 設定。",
 		"unreachable": "無法連線到 Bifrost。請檢查網路連線後再試一次。"
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

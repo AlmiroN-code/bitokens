@@ -86,5 +86,6 @@
 		"verifyFailed": "Ce code n’a pas pu être vérifié. Relancez la connexion depuis votre terminal.",
 		"invalidLink": "Le lien de connexion n’est pas une adresse web valide. Vérifiez l’URL de l’émetteur configurée sur la passerelle.",
 		"unreachable": "Impossible de joindre Bifrost. Vérifiez votre connexion et réessayez."
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

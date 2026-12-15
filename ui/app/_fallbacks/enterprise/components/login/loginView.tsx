@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { useBranding } from "@/lib/hooks/useBranding";
 import { getErrorMessage, useLoginMutation } from "@/lib/store/apis";
 import { DEFAULT_POST_LOGIN_PATH, getLoginGotoFromSearch } from "@/lib/utils/loginGoto";
+import { getApiBaseUrl } from "@/lib/utils/port";
 import { BooksIcon, DiscordLogoIcon, GithubLogoIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
@@ -23,9 +24,19 @@ export default function LoginView() {
 	const navigate = useNavigate();
 	const [isLoading, setIsLoading] = useState(false);
 	const [login, { isLoading: isLoggingIn }] = useLoginMutation();
+	const [ssoConfig, setSsoConfig] = useState<{ enabled: boolean; display_name?: string } | null>(null);
 
 	useEffect(() => {
 		setMounted(true);
+		const base = getApiBaseUrl();
+		fetch(`${base}/sso/config`, { credentials: "include" })
+			.then((res) => (res.ok ? res.json() : null))
+			.then((data) => {
+				if (data?.enabled) {
+					setSsoConfig(data);
+				}
+			})
+			.catch(() => {});
 	}, []);
 
 	const externalLinks = useMemo(
@@ -133,6 +144,17 @@ export default function LoginView() {
 							{isLoading || isLoggingIn ? t("signingIn") : t("signIn")}
 						</Button>
 					</form>
+
+					{ssoConfig?.enabled && (
+						<div className="space-y-3">
+							<a
+								href={`${getApiBaseUrl()}/sso/login?next=${encodeURIComponent(getLoginGotoFromSearch(window.location.search) ?? DEFAULT_POST_LOGIN_PATH)}`}
+								className="bg-primary text-primary-foreground flex h-9 w-full items-center justify-center rounded-sm text-sm font-medium"
+							>
+								{t("signInWith", { provider: ssoConfig.display_name || "SSO" })}
+							</a>
+						</div>
+					)}
 
 					{/* Social Links */}
 					<div className="flex items-center justify-center gap-4 pt-4">

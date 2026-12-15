@@ -86,5 +86,6 @@
 		"verifyFailed": "Impossibile verificare questo codice. Avvia di nuovo l’accesso dal terminale.",
 		"invalidLink": "Il link di accesso non è un indirizzo web valido. Controlla l’URL dell’emittente impostato nel gateway.",
 		"unreachable": "Impossibile raggiungere Bifrost. Controlla la connessione e riprova."
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

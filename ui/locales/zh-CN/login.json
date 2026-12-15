@@ -86,5 +86,6 @@
 		"verifyFailed": "无法验证此代码。请从终端重新开始登录。",
 		"invalidLink": "登录链接不是有效的网址。请检查网关的颁发者 URL 设置。",
 		"unreachable": "无法连接到 Bifrost。请检查网络连接后重试。"
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }

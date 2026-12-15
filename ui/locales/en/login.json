@@ -86,5 +86,6 @@
 		"verifyFailed": "This code could not be verified. Start the sign-in again from your terminal.",
 		"invalidLink": "The sign-in link is not a valid web address. Check the gateway's issuer URL setting.",
 		"unreachable": "Could not reach Bifrost. Check your connection and try again."
-	}
+	},
+	"signInWith": "Sign in with {{provider}}"
 }
