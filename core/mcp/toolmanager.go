@@ -1007,6 +1007,25 @@ func (m *ToolsManager) executeToolInternal(
 	// failures as non-retryable. Those fail immediately here with zero retries
 	// and reach the isAuthFailure check below unchanged.
 	replaySafe := toolCallReplaySafe(cachedTool)
+	retryConfig := toolCallRetryConfig(cachedTool)
+	// A replay-safe tool is sent again only while the client still serves it as one: its annotations
+	// are read from the client's discovery before each repeated attempt, and when they no longer allow
+	// a replay, the last attempt's error is returned.
+	replayRevoked := false
+	if replaySafe && m.clientManager != nil && executionConfig != nil {
+		retryable := retryConfig.IsRetryable
+		retryConfig.IsRetryable = func(err error) bool {
+			if !retryable(err) {
+				return false
+			}
+			if isUnsentToolCallError(err) {
+				return true
+			}
+			current, ok := m.clientManager.GetToolsForClient(ctx, executionConfig.ID)[toolName]
+			replayRevoked = !ok || !toolCallReplaySafe(&current)
+			return !replayRevoked
+		}
+	}
 	toolWait := schemas.BeginUpstreamWait(ctx)
 	var toolResponse *mcp.CallToolResult
 	callErr := ExecuteWithRetry(
@@ -1016,12 +1035,12 @@ func (m *ToolsManager) executeToolInternal(
 			toolResponse, err = CallUpstreamTool(toolCtx, clientConn, callRequest, true)
 			return err
 		},
-		toolCallRetryConfig(cachedTool),
+		retryConfig,
 		m.logger,
 	)
 	toolWait.End()
 	if callErr != nil {
-		callErr = noteToolMayHaveRun(callErr, replaySafe)
+		callErr = noteToolMayHaveRun(callErr, replaySafe && !replayRevoked)
 		// Set by the recovery below when it gave up because the tool budget ran
 		// out, as opposed to because the reconnect or the retry failed on its
 		// own. Only the recovery can tell those apart, so it reports it rather
@@ -1192,6 +1211,8 @@ func (m *ToolsManager) attemptCallFailureRecovery(
 
 	var retryResponse *mcp.CallToolResult
 	recovered, budgetExhausted := m.recoverCall(ctx, toolName, state, executionConfig, toolExecutionTimeout, retryOptedOut,
+		// The tool as the client serves it once the credential or connection is healed: the retry
+		// runs only if that definition is still replay-safe.
 		func(state *schemas.MCPClientState) bool {
 			reconnectedTools := m.clientManager.GetToolsForClient(ctx, state.ExecutionConfig.ID)
 			if updated, ok := reconnectedTools[toolName]; ok && toolCallReplaySafe(&updated) {
@@ -1214,7 +1235,8 @@ func (m *ToolsManager) attemptCallFailureRecovery(
 
 // recoverCall heals the connection a call failed on and, unless retryOptedOut, runs retry once on a
 // fresh one (attemptCallFailureRecovery has the mechanics). serves, when set, reports whether the
-// reconnected client still offers what failed. Returns (recovered, budgetExhausted).
+// client still offers what failed, read once the connection is healed and before the retry; a
+// false skips the retry. Returns (recovered, budgetExhausted).
 func (m *ToolsManager) recoverCall(
 	ctx *schemas.BifrostContext,
 	label string,
@@ -1265,6 +1287,10 @@ func (m *ToolsManager) recoverCall(
 		return false, false
 	}
 	defer release()
+	// Once the credential is refreshed and the connection acquired, right before the retry.
+	if serves != nil && !serves(state) {
+		return false, false
+	}
 
 	retryCtx, cancel := context.WithTimeout(ctx, toolExecutionTimeout)
 	defer cancel()
@@ -1393,6 +1419,7 @@ func (m *ToolsManager) recoverSharedConnection(
 	if state == nil || state.ExecutionConfig == nil || state.ExecutionConfig.ID != executionConfig.ID {
 		return false, false
 	}
+	// The reconnect above healed the connection and rediscovered the client's tools.
 	if serves != nil && !serves(state) {
 		return false, false
 	}

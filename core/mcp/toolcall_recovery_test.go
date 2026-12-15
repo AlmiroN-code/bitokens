@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -541,12 +542,13 @@ type replayUpstream struct {
 	server  *httptest.Server
 	calls   atomic.Int32
 	effects atomic.Int32
+	onCall  func(call int32) // runs after the tool ran, before its response is sent or lost
 }
 
 func newReplayUpstream(t *testing.T, annotations mcpgo.ToolAnnotation, failures int32, loseResponse func(http.ResponseWriter)) *replayUpstream {
 	t.Helper()
 	u := &replayUpstream{}
-	s := server.NewMCPServer("replay-upstream", "1.0.0", server.WithToolCapabilities(true))
+	s := server.NewMCPServer("replay-upstream", "1.0.0", server.WithToolCapabilities(false))
 	s.AddTool(mcpgo.NewTool("append", mcpgo.WithToolAnnotation(annotations)), func(context.Context, mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
 		u.calls.Add(1)
 		readOnly := annotations.ReadOnlyHint != nil && *annotations.ReadOnlyHint
@@ -566,6 +568,9 @@ func newReplayUpstream(t *testing.T, annotations mcpgo.ToolAnnotation, failures 
 		}
 		ran := httptest.NewRecorder()
 		streamable.ServeHTTP(ran, r)
+		if u.onCall != nil {
+			u.onCall(u.calls.Load())
+		}
 		if u.calls.Load() <= failures {
 			loseResponse(w)
 			return
@@ -649,6 +654,33 @@ func TestExecuteTool_TransientFailureReplaysOnlyAReplaySafeTool(t *testing.T) {
 			})
 		}
 	}
+}
+
+// TestExecuteTool_ReplayStopsWhenTheToolIsNoLongerReplaySafe: the tool's annotations are read from
+// the client's discovery before each repeated attempt. Once the client serves the tool without its
+// idempotent hint, it is not sent again, and the last attempt's error says the tool may have run.
+func TestExecuteTool_ReplayStopsWhenTheToolIsNoLongerReplaySafe(t *testing.T) {
+	u := newReplayUpstream(t, mcpgo.ToolAnnotation{IdempotentHint: schemas.Ptr(true)}, 10, answerServiceUnavailable)
+	m := connectReplayUpstream(t, u)
+	u.onCall = func(call int32) {
+		if call != 1 {
+			return
+		}
+		tools := m.GetToolsForClient(context.Background(), "client-replay")
+		tool, ok := tools["replay-append"]
+		if !assert.True(t, ok, "discovered tools: %v", slices.Collect(maps.Keys(tools))) {
+			return
+		}
+		tool.Annotations = nil
+		m.SetClientDiscovery("client-replay", &schemas.MCPDiscovery{Tools: map[string]schemas.ChatTool{"replay-append": tool}})
+	}
+
+	_, bErr := executeEchoTool(m, "replay-append")
+
+	require.NotNil(t, bErr)
+	assert.Equal(t, int32(1), u.calls.Load(), "a tool the client no longer serves as replay-safe is not sent again")
+	assert.Contains(t, bErr.GetErrorString(), "status 503")
+	assert.Contains(t, bErr.GetErrorString(), "the tool may have run")
 }
 
 // TestExecuteTool_ReplaySafeToolKeepsTheRetryBudget: a replay-safe tool still gets only

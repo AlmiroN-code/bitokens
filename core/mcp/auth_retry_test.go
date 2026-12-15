@@ -438,6 +438,7 @@ type authRetryCredStore struct {
 	// error its context held at that point.
 	forceRefreshHold   chan struct{}
 	forceRefreshCtxErr atomic.Value
+	onForceRefresh     func() // runs inside ForceRefresh, on the caller's goroutine
 }
 
 func (s *authRetryCredStore) ConnectionHeaders(_ *schemas.BifrostContext, _ *schemas.MCPClientConfig) (http.Header, error) {
@@ -454,6 +455,9 @@ func (s *authRetryCredStore) RequiresPerCallConnection(_ *schemas.MCPClientConfi
 
 func (s *authRetryCredStore) ForceRefresh(ctx *schemas.BifrostContext, _ *schemas.MCPClientConfig) error {
 	s.forceRefreshCalls.Add(1)
+	if s.onForceRefresh != nil {
+		s.onForceRefresh()
+	}
 	if s.forceRefreshHold != nil {
 		select {
 		case <-s.forceRefreshHold:
@@ -1093,6 +1097,34 @@ func TestExecuteTool_AuthFailureRetry_NonDestructiveNonIdempotent_SkipsRetry(t *
 	awaitDetachedRefresh(t, cs)
 	if got := cm.acquireCalls.Load(); got != 0 {
 		t.Errorf("AcquireClientConn must not run when the retry is skipped, got %d calls", got)
+	}
+}
+
+// TestExecuteTool_AuthFailureRetry_PerUser_ToolNoLongerReplaySafeAfterRefresh_RejectsRetry: the
+// per-user retry reads the tool again once the credential is refreshed and the connection acquired.
+// A tool no longer annotated idempotent by then is not sent again, though the credential is refreshed.
+func TestExecuteTool_AuthFailureRetry_PerUser_ToolNoLongerReplaySafeAfterRefresh_RejectsRetry(t *testing.T) {
+	state, stateDiscovery, toolName := newAuthRetryClientState("testclient", "dotool", nil, boolPtr(true))
+	_, changedDiscovery, _ := newAuthRetryClientState("testclient", "dotool", nil, boolPtr(false))
+
+	ft := &fakeCallToolTransport{callErrs: []error{errors.New("tool call failed: 401 Unauthorized")}}
+	conn := client.NewClient(ft, client.WithSession())
+
+	cm := &authRetryClientManager{state: state, stateDiscovery: stateDiscovery, acquireConn: conn}
+	cs := &authRetryCredStore{requiresPerCall: true}
+	cs.onForceRefresh = func() { cm.stateDiscovery = changedDiscovery }
+	tm := newAuthRetryToolsManager(cm, cs)
+
+	ctx := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
+	_, err := tm.ExecuteTool(ctx, newAuthRetryToolCallRequest(toolName), conn, state.ExecutionConfig)
+	if err == nil {
+		t.Fatal("expected the original error to surface")
+	}
+	if got := ft.CallCount(); got != 1 {
+		t.Errorf("a tool no longer marked idempotent must not be retried, got %d CallTool invocations", got)
+	}
+	if got := cs.forceRefreshCalls.Load(); got != 1 {
+		t.Errorf("the credential must still be refreshed, got %d refreshes", got)
 	}
 }
 
