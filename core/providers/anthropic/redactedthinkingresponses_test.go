@@ -569,6 +569,15 @@ func TestToAnthropicResponsesStreamResponse_TrailingRedactedThinkingAfterText(t 
 		{"a call after a ping still gets its signature", func() []*schemas.BifrostResponsesStreamResponse {
 			return seq(text("msg"), signature("rs"), end(schemas.ResponsesStreamResponseTypePing), call("fc"), end(schemas.ResponsesStreamResponseTypeCompleted))
 		}, []AnthropicContentBlockType{txt, redacted, toolUse}},
+		{"all trailing signatures are dropped", func() []*schemas.BifrostResponsesStreamResponse {
+			return seq(text("msg"), signature("a"), signature("b"), signature("c"), end(schemas.ResponsesStreamResponseTypeCompleted))
+		}, []AnthropicContentBlockType{txt}},
+		{"incomplete drops consecutive signatures", func() []*schemas.BifrostResponsesStreamResponse {
+			return seq(text("msg"), signature("a"), signature("b"), end(schemas.ResponsesStreamResponseTypeIncomplete))
+		}, []AnthropicContentBlockType{txt}},
+		{"later text releases only the preceding signatures", func() []*schemas.BifrostResponsesStreamResponse {
+			return seq(text("msg"), signature("a"), signature("b"), text("more"), signature("c"), signature("d"), end(schemas.ResponsesStreamResponseTypeCompleted))
+		}, []AnthropicContentBlockType{txt, redacted, redacted, txt}},
 		{"incomplete after it drops it", func() []*schemas.BifrostResponsesStreamResponse {
 			return seq(text("msg"), signature("rs"), end(schemas.ResponsesStreamResponseTypeIncomplete))
 		}, []AnthropicContentBlockType{txt}},
@@ -609,6 +618,12 @@ func TestToAnthropicResponsesStreamResponse_TrailingRedactedThinkingAfterText(t 
 				got = append(got, frame.ContentBlock.Type)
 			}
 		}
+		state := getOrCreateAnthropicToResponsesStreamState(ctx)
+		if state.signatureRunID != nil {
+			if _, retained := signatureRuns.Load(state.signatureRunID); retained {
+				t.Errorf("%s: terminal event retained pending signatures", tc.name)
+			}
+		}
 		if len(got) != len(tc.want) {
 			t.Errorf("%s: blocks %v, want %v", tc.name, got, tc.want)
 			continue
@@ -619,5 +634,25 @@ func TestToAnthropicResponsesStreamResponse_TrailingRedactedThinkingAfterText(t 
 				break
 			}
 		}
+	}
+}
+
+func BenchmarkHoldTrailingSignature(b *testing.B) {
+	item := &schemas.ResponsesMessage{Type: schemas.Ptr(schemas.ResponsesMessageTypeReasoning),
+		ResponsesReasoning: &schemas.ResponsesReasoning{EncryptedContent: schemas.Ptr("sig")}}
+	add := &schemas.BifrostResponsesStreamResponse{Type: schemas.ResponsesStreamResponseTypeOutputItemAdded, Item: item, ItemID: schemas.Ptr("rs")}
+	done := &schemas.BifrostResponsesStreamResponse{Type: schemas.ResponsesStreamResponseTypeOutputItemDone, Item: item, ItemID: add.ItemID}
+	end := &schemas.BifrostResponsesStreamResponse{Type: schemas.ResponsesStreamResponseTypeCompleted}
+	for name, count := range map[string]int{"none": 0, "single": 1, "double": 2} {
+		b.Run(name, func(b *testing.B) {
+			state := &anthropicToResponsesStreamState{emittedText: true}
+			for b.Loop() {
+				for i := 0; i < count; i++ {
+					state.holdTrailingSignature(add)
+					state.holdTrailingSignature(done)
+				}
+				state.holdTrailingSignature(end)
+			}
+		})
 	}
 }
