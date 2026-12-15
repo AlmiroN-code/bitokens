@@ -9815,6 +9815,7 @@ const FAIL28 = folder("FAIL-28 Upstream needs a client capability", "Setup: flee
 const FAIL29_TOOLS = [
   { name: "plain" },
   { name: "additive", annotations: { destructiveHint: false, idempotentHint: false } },
+  { name: "nondestructive", annotations: { destructiveHint: false } },
   { name: "destructive", annotations: { destructiveHint: true, idempotentHint: false } },
   { name: "reader", annotations: { readOnlyHint: true } },
   { name: "setter", annotations: { destructiveHint: true, idempotentHint: true } },
@@ -9825,12 +9826,13 @@ const fail29Call = (tool, replayed) => [
     replayed ? A.msgNotContains(MAY_HAVE_RUN) : A.msgContains(MAY_HAVE_RUN)]),
   mockGet("FAIL-29", "fail29", `${tool} was sent ${replayed ? "3 times (1 plus 2 retries)" : "once"}`, [methodIs("tools/call", replayed ? 3 : 1)]),
 ];
-const FAIL29 = folder("FAIL-29 A failure that may have run the tool is retried only for a read-only or idempotent tool", "Setup: fleet server fail29 serving plain (no annotations), additive (destructiveHint false, idempotentHint false), destructive (destructiveHint true, idempotentHint false), reader (readOnlyHint true) and setter (destructiveHint true, idempotentHint true); an HTTP client fail29 on it, auth none, per call, tools_to_execute [\"*\"]; fail29 answers every tools/call with 503, then only the next one.", [
-  ...serveTools("FAIL-29", "fail29", FAIL29_TOOLS, "plain, additive, destructive, reader (read-only) and setter (idempotent)"),
+const FAIL29 = folder("FAIL-29 A failure that may have run the tool is retried only for a read-only or idempotent tool", "Setup: fleet server fail29 serving plain (no annotations), additive (destructiveHint false, idempotentHint false), nondestructive (destructiveHint false, idempotentHint unset), destructive (destructiveHint true, idempotentHint false), reader (readOnlyHint true) and setter (destructiveHint true, idempotentHint true); an HTTP client fail29 on it, auth none, per call, tools_to_execute [\"*\"]; fail29 answers every tools/call with 503, then only the next one.", [
+  ...serveTools("FAIL-29", "fail29", FAIL29_TOOLS, "plain, additive, nondestructive, destructive, reader (read-only) and setter (idempotent)"),
   createClient("FAIL-29", httpClient("fail29-c", "fail29", "fail29", { tools_to_execute: ["*"] })),
   mockPost("FAIL-29", "fail29", "faults", "setup: fail29 answers every tools/call with 503", { faults: { status: 503, methods: ["tools/call"] } }),
   ...fail29Call("plain", false),
   ...fail29Call("additive", false),
+  ...fail29Call("nondestructive", false),
   ...fail29Call("destructive", false),
   ...fail29Call("reader", true),
   ...fail29Call("setter", true),
@@ -9840,6 +9842,74 @@ const FAIL29 = folder("FAIL-29 A failure that may have run the tool is retried o
   mockGet("FAIL-29", "fail29", "setter was sent twice and ran once", [methodIs("tools/call", 2), callsIs("setter", 1)]),
   mockPost("FAIL-29", "fail29", "faults/clear", "teardown: clear fail29's faults"),
   deleteClient("FAIL-29", "fail29-c"),
+]);
+
+// FAIL-30 checks the same rule on the other surfaces that call a tool: an SSE client, /mcp, and agent mode on chat and
+// Responses, where the model gets the tool's result or the error saying the tool may have run.
+const FAIL30_503 = (once) => mockPost("FAIL-30", "fail30", "faults", `setup: fail30 answers ${once ? "only the next" : "every"} tools/call with 503`, { faults: { status: 503, ...(once ? { status_once: true } : {}), methods: ["tools/call"] } });
+const fail30Sent = (n, what) => mockGet("FAIL-30", "fail30", `${what} was sent ${n === 1 ? "once" : `${n} times`}`, [methodIs("tools/call", n)]);
+const gwToolError = (noted) => A.custom(`isError true; the text ${noted ? "says" : "does not say"} the tool may have run`, [
+  "var r = pm.response.json().result;",
+  "pm.expect(r && r.isError, 'body: ' + pm.response.text()).to.equal(true);",
+  "var text = r.content[0].text;",
+  "pm.expect(text, 'text').to.include('status 503');",
+  `pm.expect(text.indexOf(${lit(MAY_HAVE_RUN)}) !== -1, 'text: ' + text).to.equal(${noted});`,
+]);
+const FAIL30 = folder("FAIL-30 Every surface retries a call that may have run only for a read-only or idempotent tool", `Setup: fleet server fail30 serving plain (no annotations) and setter (destructiveHint true, idempotentHint true); an HTTP client fail30 on it, auth none, per call, tools_to_execute and tools_to_auto_execute [\"*\"], and an SSE client fail30s on it, tools_to_execute [\"*\"]; fail30 answers every tools/call, or only the next one, with 503; ${LLM_TEXT}. Each model scenario calls one fail30 tool with id t1 in turn 1 and answers "done" in turn 2.`, [
+  ...serveTools("FAIL-30", "fail30", [{ name: "plain" }, { name: "setter", annotations: { destructiveHint: true, idempotentHint: true } }], "plain and setter (idempotent)"),
+  createClient("FAIL-30", httpClient("fail30-c", "fail30", "fail30", { tools_to_execute: ["*"], tools_to_auto_execute: ["*"] })),
+  createClient("FAIL-30", sseClient("fail30-s", "fail30s", "fail30", { tools_to_execute: ["*"] })),
+
+  // SSE client
+  FAIL30_503(false), resetCounters("FAIL-30", "fail30"),
+  execTool("FAIL-30", "SSE: execute plain", "fail30s-plain", [A.status(400), A.msgContains("status 503"), A.msgContains(MAY_HAVE_RUN)]),
+  fail30Sent(1, "SSE plain"),
+  FAIL30_503(true), resetCounters("FAIL-30", "fail30"),
+  execTool("FAIL-30", "SSE: execute setter, whose retry succeeds", "fail30s-setter", [A.status(200)]),
+  mockGet("FAIL-30", "fail30", "SSE setter was sent twice and ran once", [methodIs("tools/call", 2), callsIs("setter", 1)]),
+
+  // /mcp
+  FAIL30_503(false), resetCounters("FAIL-30", "fail30"),
+  gwCall("FAIL-30", "/mcp: tools/call plain", "fail30-plain", [gwToolError(true)]),
+  fail30Sent(1, "/mcp plain"),
+  resetCounters("FAIL-30", "fail30"),
+  gwCall("FAIL-30", "/mcp: tools/call setter", "fail30-setter", [gwToolError(false)]),
+  fail30Sent(3, "/mcp setter (1 plus 2 retries)"),
+
+  // agent mode, chat
+  llmScript("FAIL-30", "fail30-chat-plain", { turns: [{ tool_calls: [llmCall("t1", "fail30-plain")] }, { text: "done" }] }),
+  resetCounters("FAIL-30", "fail30"),
+  infPost("FAIL-30", "chat: the model calls plain", "/v1/chat/completions", chatBody("fail30-chat-plain"), [A.status(200), chatContent("done")]),
+  llmCaptured("FAIL-30", "chat: turn 2 has t1's error, saying the tool may have run", "fail30-chat-plain", [reqCount(2), A.custom("t1's tool message says the tool may have run", [REQS, TOOL_MSGS(1),
+    "pm.expect(tm.t1, JSON.stringify(reqs[1].json.messages)).to.include('status 503');",
+    `pm.expect(tm.t1).to.include(${lit(MAY_HAVE_RUN)});`])]),
+  fail30Sent(1, "chat plain"),
+  FAIL30_503(true), resetCounters("FAIL-30", "fail30"),
+  llmScript("FAIL-30", "fail30-chat-setter", { turns: [{ tool_calls: [llmCall("t1", "fail30-setter")] }, { text: "done" }] }),
+  infPost("FAIL-30", "chat: the model calls setter, whose retry succeeds", "/v1/chat/completions", chatBody("fail30-chat-setter"), [A.status(200), chatContent("done")]),
+  llmCaptured("FAIL-30", "chat: turn 2 has setter's result for t1", "fail30-chat-setter", [reqCount(2), A.custom("t1's tool message is setter's result", [REQS, TOOL_MSGS(1),
+    `pm.expect(tm.t1, JSON.stringify(reqs[1].json.messages)).to.equal(${lit(`setter:${JSON.stringify({ text: "hi" })}`)});`])]),
+  mockGet("FAIL-30", "fail30", "chat setter was sent twice and ran once", [methodIs("tools/call", 2), callsIs("setter", 1)]),
+
+  // agent mode, Responses
+  FAIL30_503(false), resetCounters("FAIL-30", "fail30"),
+  llmScript("FAIL-30", "fail30-resp-plain", { turns: [{ tool_calls: [llmCall("t1", "fail30-plain")] }, { text: "done" }] }),
+  infResponses("FAIL-30", "Responses: the model calls plain", "fail30-resp-plain", [A.status(200), A.custom("the output is the final message \"done\"", [
+    "var out = pm.response.json().output || [];",
+    "pm.expect(out.map(function (o) { return o.type; }), 'body: ' + pm.response.text()).to.eql(['message']);",
+    "pm.expect(out[0].content[0].text).to.equal('done');",
+  ])]),
+  llmCaptured("FAIL-30", "Responses: turn 2's function_call_output for t1 says the tool may have run", "fail30-resp-plain", [reqCount(2), A.custom("t1's function_call_output says the tool may have run", [REQS,
+    "var outs = (reqs[1].json.input || []).filter(function (i) { return i.type === 'function_call_output' && i.call_id === 't1'; });",
+    "pm.expect(outs.length, JSON.stringify(reqs[1].json.input)).to.equal(1);",
+    "var text = typeof outs[0].output === 'string' ? outs[0].output : JSON.stringify(outs[0].output);",
+    "pm.expect(text).to.include('status 503');",
+    `pm.expect(text).to.include(${lit(MAY_HAVE_RUN)});`])]),
+  fail30Sent(1, "Responses plain"),
+
+  mockPost("FAIL-30", "fail30", "faults/clear", "teardown: clear fail30's faults"),
+  deleteClient("FAIL-30", "fail30-c"),
+  deleteClient("FAIL-30", "fail30-s"),
 ]);
 
 // ================================================================ GOV-36 every surface agrees for every grant
@@ -15377,7 +15447,7 @@ const collection = {
     section("INF Inference", "Inference tests.", [INF01, INF02, INF03, INF04, INF06, INF07, INF08, INF09, INF10, INF11, INF12, INF14, INF15, INF16, INF17, INF18, INF19, INF20, INF21, INF22, INF23, INF24, INF25, INF26, INF27, INF28, INF29, INF30, INF31, INF32, INF33, INF34, INF35, INF36, INF37, INF38, INF39, INF40, INF41, INF42, INF43, INF44, INF45, INF46, INF47, INF48, INF49, INF50, INF51, INF52, INF53, INF54, INF55, INF56, INF57, INF58, INF59, INF60, INF61, INF62, INF63, INF64, INF65, INF66, INF76, INF77, INF67, INF78, INF79, INF80, INF81, INF82, INF83, INF84, INF85]),
     section("LIB MCP library", "MCP library tests.", [LIB01, LIB02, LIB03, LIB05, LIB06, LIB07, LIB08, LIB09, LIB10, LIB11, LIB12, LIB13, LIB14, LIB15, LIB16, LIB17, LIB18, LIB19, LIB20, LIB21, LIB22, LIB23, LIB24, LIB25, LIB26, LIB27, LIB32, LIB33, LIB34, LIB36, LIB37, LIB38]),
     section("LOG Logs and telemetry", "Logs and telemetry tests.", [LOG01, LOG02, LOG03, LOG04, LOG05, LOG06, LOG07, LOG08, LOG09, LOG10, LOG11, LOG12, LOG13, LOG14, LOG16, LOG17, LOG18, LOG19, LOG20, LOG21, LOG22, LOG23, LOG26, LOG27, LOG28, LOG29, LOG30, LOG31, LOG32, LOG33, LOG34, LOG35, LOG37, LOG38, LOG39, LOG40, LOG41, LOG43, LOG49, LOG50]),
-    section("FAIL Failure handling", "Failure handling tests.", [FAIL01, FAIL02, FAIL04, FAIL05, FAIL06, FAIL07, FAIL09, FAIL10, FAIL12, FAIL14, FAIL16, FAIL18, FAIL19, FAIL23, FAIL24, FAIL25, FAIL27, FAIL28, FAIL29]),
+    section("FAIL Failure handling", "Failure handling tests.", [FAIL01, FAIL02, FAIL04, FAIL05, FAIL06, FAIL07, FAIL09, FAIL10, FAIL12, FAIL14, FAIL16, FAIL18, FAIL19, FAIL23, FAIL24, FAIL25, FAIL27, FAIL28, FAIL29, FAIL30]),
     section("PUD Per-user discovery", "Per-user discovery tests.", [PUD01, PUD02, PUD03, PUD04, PUD05, PUD06, PUD07, PUD08, PUD09, PUD10, PUD11, PUD12, PUD13, PUD14, PUD15, PUD16, PUD17, PUD18, PUD19, PUD20, PUD21, PUD22, PUD23, PUD24, PUD25, PUD26, PUD27, PUD28, PUD29, PUD30, PUD31, PUD32, PUD33, PUD34, PUD35, PUD36, PUD37, PUD38, PUD39, PUD40, PUD41, PUD42, PUD43, PUD44, PUD45, PUD46, PUD47, PUD48, PUD49, PUD50, PUD51, PUD52, PUD53, PUD54, PUD55, PUD56, PUD57, PUD58, PUD59, PUD60, PUD61, PUD62, PUD63, PUD64, PUD65, PUD66, PUD67, PUD68, PUD69, PUD70, PUD71, PUD72, PUD73, PUD74, PUD75, PUD76, PUD77, PUD78, PUD79, PUD80, PUD81, PUD82, PUD83, PUD84, PUD85, PUD86, PUD87, PUD88, PUD89, PUD90, PUD91, PUD92, GO37]),
     section("SYNC Tool sync", "Upstream tool changes reaching every client type: the sync interval, a tools/list_changed push and refresh-tools.", SYNC),
     section("BMC Bifrost MCP on /v1/mcp", "Bifrost's own HTTP API as MCP tools on /v1/mcp: protocol, who may call it, what is served and how it is annotated, tool calls, what a call carries, settings, and the required bifrost_url.", [BMC01, BMC02, BMC03, BMC04, BMC05, BMC06, BMC07, BMC08]),
