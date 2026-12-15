@@ -1179,6 +1179,10 @@ func HandleAnthropicChatCompletionStreaming(
 		var messageID string
 		var modelName string
 		var finishReason *string
+		// Matched stop sequence and refusal detail from message_delta, set on the final chunk.
+		var stopSequence *string
+		var stopDetails *schemas.ResponsesStopDetails
+		var stopReason *schemas.ChatStopReason
 
 		usage := &schemas.BifrostLLMUsage{}
 		var promptUsage anthropicStreamPromptUsage
@@ -1353,6 +1357,11 @@ func HandleAnthropicChatCompletionStreaming(
 			if event.Delta != nil && event.Delta.StopReason != nil {
 				mappedReason := ConvertAnthropicFinishReasonToBifrost(*event.Delta.StopReason)
 				finishReason = &mappedReason
+				if *event.Delta.StopReason == AnthropicStopReasonStopSequence {
+					stopSequence = event.Delta.StopSequence
+				}
+				stopDetails = stopDetailsToBifrost(event.Delta.StopDetails)
+				stopReason = schemas.NewChatStopReason(string(*event.Delta.StopReason))
 
 				// Override finish reason for structured output only when the SO tool
 				// was consumed into content AND no real tool calls were also emitted.
@@ -1480,6 +1489,9 @@ func HandleAnthropicChatCompletionStreaming(
 
 		normalizeUsage()
 		response := providerUtils.CreateBifrostChatCompletionChunkResponse(messageID, usage, finishReason, chunkIndex, modelName, 0)
+		response.Choices[0].StopSequence = stopSequence
+		response.Choices[0].StopDetails = stopDetails
+		response.Choices[0].StopReason = stopReason
 		if postResponseConverter != nil {
 			response = postResponseConverter(response)
 			if response == nil {

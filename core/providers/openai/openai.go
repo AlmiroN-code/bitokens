@@ -1526,6 +1526,10 @@ func HandleOpenAIChatCompletionStreaming(
 		lastChunkTime := startTime
 
 		var finishReason *string
+		// Stop metadata from the finish frame, which is usually not forwarded, so the final chunk carries it.
+		var stopReason *schemas.ChatStopReason
+		var stopSequence *string
+		var stopDetails *schemas.ResponsesStopDetails
 		var messageID string
 		var modelName string
 		var created int
@@ -1891,6 +1895,7 @@ func HandleOpenAIChatCompletionStreaming(
 				if choice.FinishReason != nil && *choice.FinishReason != "" {
 					// Collect finish reason and send at the end of the stream
 					finishReason = choice.FinishReason
+					stopReason, stopSequence, stopDetails = choice.StopReason, choice.StopSequence, choice.StopDetails
 					// An upstream that parks instead of sending [DONE] can only heartbeat now.
 					providerUtils.SSEEndOnCommentAfterFinish(sseReader)
 				}
@@ -2004,6 +2009,9 @@ func HandleOpenAIChatCompletionStreaming(
 				finalFinishReason = nil
 			}
 			response := providerUtils.CreateBifrostChatCompletionChunkResponse(messageID, usage, finalFinishReason, chunkIndex, modelName, created)
+			if finalFinishReason != nil {
+				response.Choices[0].StopReason, response.Choices[0].StopSequence, response.Choices[0].StopDetails = stopReason, stopSequence, stopDetails
+			}
 			if postResponseConverter != nil {
 				response = postResponseConverter(response)
 			}

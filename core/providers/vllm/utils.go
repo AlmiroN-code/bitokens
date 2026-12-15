@@ -17,3 +17,25 @@ func HandleVLLMResponse[T any](responseBody []byte, response *T, requestBody []b
 	}
 	return rawRequest, rawResponse, nil
 }
+
+// vllmStopSequenceFromStopReason copies vLLM's matched stop string from stop_reason into
+// stop_sequence, so clients read the match from the same field on every provider. An integer
+// stop token id is left in stop_reason only.
+func vllmStopSequenceFromStopReason(response *schemas.BifrostChatResponse) *schemas.BifrostChatResponse {
+	if response == nil {
+		return response
+	}
+	for i := range response.Choices {
+		choice := &response.Choices[i]
+		if choice.StopSequence != nil || choice.FinishReason == nil || *choice.FinishReason != string(schemas.BifrostFinishReasonStop) {
+			continue
+		}
+		if matched := choice.StopReason.String(); matched != "" {
+			choice.StopSequence = &matched
+			if choice.ChatNonStreamResponseChoice != nil {
+				choice.StopString = choice.StopSequence
+			}
+		}
+	}
+	return response
+}

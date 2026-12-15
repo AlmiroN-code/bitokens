@@ -53,6 +53,9 @@ func (a *Accumulator) putChatStreamChunk(chunk *ChatStreamChunk) {
 	chunk.SemanticCacheDebug = nil
 	chunk.ErrorDetails = nil
 	chunk.FinishReason = nil
+	chunk.StopSequence = nil
+	chunk.StopDetails = nil
+	chunk.StopReason = nil
 	chunk.TokenUsage = nil
 	chunk.ServiceTier = nil
 	chunk.RawResponse = nil

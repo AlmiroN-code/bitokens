@@ -45,6 +45,9 @@ type AccumulatedData struct {
 	ImageGenerationOutput *schemas.BifrostImageGenerationResponse
 	PassthroughOutput     *schemas.BifrostPassthroughResponse // For passthrough streaming
 	FinishReason          *string
+	StopSequence          *string                       // Matched custom stop sequence, if the provider reported one
+	StopDetails           *schemas.ResponsesStopDetails // Refusal detail, if the provider reported one
+	StopReason            *schemas.ChatStopReason       // Provider's own stop reason, if reported
 	LogProbs              *schemas.BifrostLogProbs
 	RawResponse           *string
 	RawResponseFormat     schemas.RawResponseFormat // Declared format of RawResponse's frames; empty when no chunk declared one
@@ -81,6 +84,9 @@ type ChatStreamChunk struct {
 	Timestamp          time.Time                              // When chunk was received
 	Delta              *schemas.ChatStreamResponseChoiceDelta // The actual delta content
 	FinishReason       *string                                // If this is the final chunk
+	StopSequence       *string                                // Matched custom stop sequence, if reported
+	StopDetails        *schemas.ResponsesStopDetails          // Refusal detail, if reported
+	StopReason         *schemas.ChatStopReason                // Provider's own stop reason, if reported
 	LogProbs           *schemas.BifrostLogProbs               // LogProbs if available
 	TokenUsage         *schemas.BifrostLLMUsage               // Token usage if available
 	ServiceTier        *schemas.BifrostServiceTier            // Served OpenAI tier if available
@@ -404,9 +410,13 @@ func (p *ProcessedStreamResponse) ToBifrostResponse() *schemas.BifrostResponse {
 				{
 					Index:        0,
 					FinishReason: p.Data.FinishReason,
+					StopSequence: p.Data.StopSequence,
+					StopDetails:  p.Data.StopDetails,
+					StopReason:   p.Data.StopReason,
 					LogProbs:     p.Data.LogProbs,
 					ChatNonStreamResponseChoice: &schemas.ChatNonStreamResponseChoice{
-						Message: message,
+						Message:    message,
+						StopString: p.Data.StopSequence,
 					},
 				},
 			},
@@ -442,6 +452,12 @@ func (p *ProcessedStreamResponse) ToBifrostResponse() *schemas.BifrostResponse {
 		if p.Data.TokenUsage != nil {
 			responsesResp.Usage = p.Data.TokenUsage.ToResponsesResponseUsage()
 		}
+		// FinishReason holds the provider stop reason here; "error" marks a failed stream, not a stop.
+		if p.Data.FinishReason != nil && *p.Data.FinishReason != "error" {
+			responsesResp.StopReason = p.Data.FinishReason
+		}
+		responsesResp.StopSequence = p.Data.StopSequence
+		responsesResp.StopDetails = p.Data.StopDetails
 		responsesResp.ExtraFields = schemas.BifrostResponseExtraFields{
 			RequestType:            schemas.ResponsesRequest,
 			Provider:               p.Provider,

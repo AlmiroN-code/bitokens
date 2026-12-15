@@ -200,7 +200,7 @@ func (provider *VLLMProvider) ChatCompletion(ctx *schemas.BifrostContext, key sc
 	}
 
 	ctx.SetValue(schemas.BifrostContextKeyPassthroughExtraParams, true)
-	return openai.HandleOpenAIChatCompletionRequest(
+	response, bifrostErr := openai.HandleOpenAIChatCompletionRequest(
 		ctx,
 		provider.client,
 		baseURL+providerUtils.GetPathFromContext(ctx, "/v1/chat/completions"),
@@ -215,6 +215,10 @@ func (provider *VLLMProvider) ChatCompletion(ctx *schemas.BifrostContext, key sc
 		nil,
 		provider.logger,
 	)
+	if bifrostErr != nil {
+		return nil, bifrostErr
+	}
+	return vllmStopSequenceFromStopReason(response), nil
 }
 
 // ChatCompletionStream performs a streaming chat completion request to vLLM's API.
@@ -272,7 +276,7 @@ func (provider *VLLMProvider) ChatCompletionStream(ctx *schemas.BifrostContext, 
 		HandleVLLMResponse,
 		nil,
 		nil,
-		nil,
+		vllmStopSequenceFromStopReason,
 		nil,
 		provider.logger,
 		postHookSpanFinalizer,

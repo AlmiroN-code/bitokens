@@ -1566,6 +1566,8 @@ func (provider *BedrockProvider) ChatCompletionStream(ctx *schemas.BifrostContex
 			}
 		}()
 		var finishReason *string
+		var stopSequence *string // matched sequence from messageStop's additionalModelResponseFields
+		var stopReason *schemas.ChatStopReason
 		var progress converseStreamProgress
 		dsml := NewDSMLStreamFilter(ctx, request.Model)
 		chunkIndex := 0
@@ -1746,6 +1748,10 @@ func (provider *BedrockProvider) ChatCompletionStream(ctx *schemas.BifrostContex
 
 				if streamEvent.StopReason != nil {
 					finishReason = schemas.Ptr(anthropic.ConvertAnthropicFinishReasonToBifrost(anthropic.AnthropicStopReason(*streamEvent.StopReason)))
+					if bedrockStopReasonIsLossy(*streamEvent.StopReason) {
+						stopSequence = bedrockMatchedStopSequence(streamEvent.AdditionalModelResponseFields)
+					}
+					stopReason = schemas.NewChatStopReason(*streamEvent.StopReason)
 
 					// Override finish reason for structured output
 					// When structured output is used, tool_use stop reason should appear as "stop" to the client
@@ -1855,6 +1861,8 @@ func (provider *BedrockProvider) ChatCompletionStream(ctx *schemas.BifrostContex
 
 		// Send final chunk with accumulated usage
 		response := providerUtils.CreateBifrostChatCompletionChunkResponse(id, usage, finishReason, chunkIndex, request.Model, 0)
+		response.Choices[0].StopSequence = stopSequence
+		response.Choices[0].StopReason = stopReason
 		if sendRaw {
 			held.Attach(&response.ExtraFields, true)
 		}

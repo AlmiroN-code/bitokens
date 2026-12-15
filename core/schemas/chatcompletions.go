@@ -1938,14 +1938,58 @@ type ChatAudioMessageAudio struct {
 // IMPORTANT: Only one of TextCompletionResponseChoice, NonStreamResponseChoice or StreamResponseChoice
 // should be non-nil at a time.
 type BifrostResponseChoice struct {
-	Index                int              `json:"index"`
-	FinishReason         *string          `json:"finish_reason"`
-	LogProbs             *BifrostLogProbs `json:"logprobs"`
-	ContentFilterResults json.RawMessage  `json:"content_filter_results,omitempty"` // Azure content-filter annotations for this choice, passed through untouched
+	Index                int                   `json:"index"`
+	FinishReason         *string               `json:"finish_reason"`
+	LogProbs             *BifrostLogProbs      `json:"logprobs"`
+	ContentFilterResults json.RawMessage       `json:"content_filter_results,omitempty"` // Azure content-filter annotations for this choice, passed through untouched
+	StopSequence         *string               `json:"stop_sequence,omitempty"`          // Matched custom stop sequence; finish_reason is "stop"
+	StopDetails          *ResponsesStopDetails `json:"stop_details,omitempty"`           // Refusal detail when the provider reports one (Anthropic stop_details)
+	StopReason           *ChatStopReason       `json:"stop_reason,omitempty"`            // Provider's own stop reason as sent (Anthropic/Bedrock reason, vLLM matched string or token id)
 
 	*TextCompletionResponseChoice
 	*ChatNonStreamResponseChoice
 	*ChatStreamResponseChoice
+}
+
+// ChatStopReason is a provider's stop reason passed through unchanged. vLLM and SGLang send the
+// matched stop string here, or an integer token id when a stop token ended generation, so a
+// non-string value is kept as its raw JSON rather than failing the whole response.
+type ChatStopReason struct {
+	Value     string // the reason or matched string; for a non-string, its raw JSON (e.g. 128001)
+	NonString bool   // Value holds raw JSON, not a string
+}
+
+// NewChatStopReason returns a string stop reason, or nil when s is empty.
+func NewChatStopReason(s string) *ChatStopReason {
+	if s == "" {
+		return nil
+	}
+	return &ChatStopReason{Value: s}
+}
+
+// String returns the stop reason when the provider sent a string, and "" for a token id.
+func (r *ChatStopReason) String() string {
+	if r == nil || r.NonString {
+		return ""
+	}
+	return r.Value
+}
+
+func (r ChatStopReason) MarshalJSON() ([]byte, error) {
+	if r.NonString {
+		return []byte(r.Value), nil
+	}
+	return json.Marshal(r.Value)
+}
+
+func (r *ChatStopReason) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if len(data) > 0 && data[0] == '"' {
+		r.NonString = false
+		return json.Unmarshal(data, &r.Value)
+	}
+	r.Value, r.NonString = string(data), true
+	return nil
 }
 
 // BifrostFinishReason represents the reason why the model stopped generating.
@@ -2010,7 +2054,7 @@ type TextCompletionResponseChoice struct {
 // ChatNonStreamResponseChoice represents a choice in the non-stream response
 type ChatNonStreamResponseChoice struct {
 	Message    *ChatMessage `json:"message"`
-	StopString *string      `json:"stop,omitempty"`
+	StopString *string      `json:"stop,omitempty"` // Deprecated: use BifrostResponseChoice.StopSequence; removed in the next release
 }
 
 // ChatStreamResponseChoice represents a choice in the stream response

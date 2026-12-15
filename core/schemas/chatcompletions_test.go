@@ -591,3 +591,48 @@ func TestChatToolRoundTripPreservesExplicitEmptyRequired(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", out, in)
 	}
 }
+
+// stop_reason passes a provider's value through: vLLM sends a matched string or an integer stop
+// token id, and neither form may fail decoding. A null or missing value stays absent on the wire.
+func TestChatStopReasonAcceptsStringAndTokenID(t *testing.T) {
+	tests := []struct {
+		name          string
+		in            string
+		wantNil       bool
+		wantValue     string
+		wantNonString bool
+		wantWire      string
+	}{
+		{"string", `"\nObservation:"`, false, "\nObservation:", false, `"stop_reason":"\nObservation:"`},
+		{"token id", `128001`, false, "128001", true, `"stop_reason":128001`},
+		{"null", `null`, true, "", false, ""},
+	}
+	decoders := map[string]func([]byte, any) error{"sonic": Unmarshal, "encoding/json": json.Unmarshal}
+	for _, tt := range tests {
+		for name, decode := range decoders {
+			t.Run(tt.name+"/"+name, func(t *testing.T) {
+				var choice BifrostResponseChoice
+				if err := decode([]byte(`{"index":0,"finish_reason":"stop","stop_reason":`+tt.in+`}`), &choice); err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if tt.wantNil {
+					if choice.StopReason != nil {
+						t.Fatalf("stop_reason = %+v, want nil", choice.StopReason)
+					}
+				} else if choice.StopReason == nil || choice.StopReason.Value != tt.wantValue || choice.StopReason.NonString != tt.wantNonString {
+					t.Fatalf("stop_reason = %+v, want %q (non-string %v)", choice.StopReason, tt.wantValue, tt.wantNonString)
+				}
+				out, err := Marshal(choice)
+				if err != nil {
+					t.Fatalf("marshal: %v", err)
+				}
+				if tt.wantWire == "" && strings.Contains(string(out), "stop_reason") {
+					t.Fatalf("stop_reason must be omitted: %s", out)
+				}
+				if tt.wantWire != "" && !strings.Contains(string(out), tt.wantWire) {
+					t.Fatalf("wire = %s, want it to contain %s", out, tt.wantWire)
+				}
+			})
+		}
+	}
+}

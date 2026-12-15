@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	schemas "github.com/maximhq/bifrost/core/schemas"
 )
@@ -291,5 +292,92 @@ func TestResponses_XHighReasoningEffortPreserved(t *testing.T) {
 
 	if effortStr != "xhigh" {
 		t.Fatalf("expected reasoning.effort=xhigh, got %q", effortStr)
+	}
+}
+
+// vLLM reports the matched stop string, or an integer stop token id, in the choice's stop_reason.
+// Both must pass through, a string match must also fill stop_sequence, and a token id must not
+// fail the response.
+func TestChatCompletion_StopReasonPassthrough(t *testing.T) {
+	tests := []struct {
+		name          string
+		stopReason    string
+		wantReason    string
+		wantNonString bool
+		wantSeq       *string
+	}{
+		{"matched stop string", `"\nObservation:"`, "\nObservation:", false, schemas.Ptr("\nObservation:")},
+		{"stop token id", `128001`, "128001", true, nil},
+		{"natural end", `null`, "", false, nil},
+	}
+	key := func(url string) schemas.Key {
+		return schemas.Key{ID: "k", Value: schemas.SecretVar{Val: "test"}, VLLMKeyConfig: &schemas.VLLMKeyConfig{URL: schemas.SecretVar{Val: url}}}
+	}
+	request := func() *schemas.BifrostChatRequest {
+		return &schemas.BifrostChatRequest{Provider: schemas.VLLM, Model: "fake-model", Input: []schemas.ChatMessage{
+			{Role: schemas.ChatMessageRoleUser, Content: &schemas.ChatMessageContent{ContentStr: schemas.Ptr("go")}},
+		}}
+	}
+	check := func(t *testing.T, choice schemas.BifrostResponseChoice, wantReason string, wantNonString bool, wantSeq *string) {
+		t.Helper()
+		if wantReason == "" {
+			if choice.StopReason != nil {
+				t.Fatalf("stop_reason = %+v, want nil", choice.StopReason)
+			}
+		} else if choice.StopReason == nil || choice.StopReason.Value != wantReason || choice.StopReason.NonString != wantNonString {
+			t.Fatalf("stop_reason = %+v, want %q (non-string %v)", choice.StopReason, wantReason, wantNonString)
+		}
+		if (wantSeq == nil) != (choice.StopSequence == nil) || (wantSeq != nil && *choice.StopSequence != *wantSeq) {
+			t.Fatalf("stop_sequence = %v, want %v", choice.StopSequence, wantSeq)
+		}
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name+"/non-stream", func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprintf(w, `{"id":"c","object":"chat.completion","created":1,"model":"fake-model","choices":[{"index":0,"message":{"role":"assistant","content":"Thought"},"finish_reason":"stop","stop_reason":%s}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`, tt.stopReason)
+			}))
+			defer server.Close()
+			resp, bifrostErr := newTestVLLMProvider().ChatCompletion(schemas.NewBifrostContext(context.Background(), schemas.NoDeadline), key(server.URL), request())
+			if bifrostErr != nil {
+				t.Fatalf("ChatCompletion error: %v", bifrostErr.Error.Message)
+			}
+			check(t, resp.Choices[0], tt.wantReason, tt.wantNonString, tt.wantSeq)
+			if (tt.wantSeq == nil) != (resp.Choices[0].StopString == nil) {
+				t.Fatalf("deprecated stop = %v, want it to mirror stop_sequence %v", resp.Choices[0].StopString, tt.wantSeq)
+			}
+		})
+		t.Run(tt.name+"/stream", func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				fmt.Fprint(w, `data: {"id":"c","object":"chat.completion.chunk","created":1,"model":"fake-model","choices":[{"index":0,"delta":{"role":"assistant","content":"Thought"},"finish_reason":null}]}`+"\n\n")
+				fmt.Fprintf(w, `data: {"id":"c","object":"chat.completion.chunk","created":1,"model":"fake-model","choices":[{"index":0,"delta":{},"finish_reason":"stop","stop_reason":%s}]}`+"\n\n", tt.stopReason)
+				fmt.Fprint(w, "data: [DONE]\n\n")
+			}))
+			defer server.Close()
+			provider := newTestVLLMResponsesStreamProvider(t, false, false)
+			stream, bifrostErr := provider.ChatCompletionStream(schemas.NewBifrostContext(context.Background(), schemas.NoDeadline), noopPostHookRunner, nil, key(server.URL), request())
+			if bifrostErr != nil {
+				t.Fatalf("ChatCompletionStream error: %v", bifrostErr.Error.Message)
+			}
+			var terminal *schemas.BifrostResponseChoice
+			for _, chunk := range drainStreamWithTimeout(t, stream, 10*time.Second) {
+				if chunk.BifrostError != nil {
+					t.Fatalf("stream error: %v", chunk.BifrostError.Error.Message)
+				}
+				if chunk.BifrostChatResponse != nil {
+					for i := range chunk.BifrostChatResponse.Choices {
+						if c := chunk.BifrostChatResponse.Choices[i]; c.FinishReason != nil {
+							terminal = &c
+						}
+					}
+				}
+			}
+			if terminal == nil {
+				t.Fatal("no chunk carried finish_reason")
+			}
+			check(t, *terminal, tt.wantReason, tt.wantNonString, tt.wantSeq)
+		})
 	}
 }
