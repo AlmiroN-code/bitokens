@@ -281,6 +281,10 @@ func (h *ProviderHandler) RegisterRoutes(r *router.Router, middlewares ...schema
 	// newly served model (or re-check a failing key) without waiting.
 	r.POST("/api/providers/{provider}/refresh-models", lib.ChainMiddlewares(h.refreshProviderModels, middlewares...))
 	r.POST("/api/providers/{provider}/keys/{key_id}/refresh-models", lib.ChainMiddlewares(h.refreshProviderKeyModels, middlewares...))
+	// Key health: persistent per-key cooldown/health state (New API-style rotation).
+	r.GET("/api/providers/{provider}/keys/health", lib.ChainMiddlewares(h.listProviderKeyHealth, middlewares...))
+	r.POST("/api/providers/{provider}/keys/{key_id}/reset-health", lib.ChainMiddlewares(h.resetProviderKeyHealth, middlewares...))
+	r.POST("/api/providers/{provider}/keys/{key_id}/test", lib.ChainMiddlewares(h.testProviderKey, middlewares...))
 	r.GET("/api/keys", lib.ChainMiddlewares(h.listKeys, middlewares...))
 	r.GET("/api/models", lib.ChainMiddlewares(h.listModels, middlewares...))
 	r.GET("/api/models/details", lib.ChainMiddlewares(h.listModelDetails, middlewares...))

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,12 +11,14 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/bytedance/sonic"
 	"github.com/google/uuid"
 	bifrost "github.com/maximhq/bifrost/core"
 	"github.com/maximhq/bifrost/core/providers/utils/tokencache"
 	"github.com/maximhq/bifrost/core/schemas"
+	configstoreTables "github.com/maximhq/bifrost/framework/configstore/tables"
 	"github.com/maximhq/bifrost/transports/v2/bifrost-http/lib"
 	"github.com/tidwall/gjson"
 	"github.com/valyala/fasthttp"
@@ -509,6 +512,114 @@ func (h *ProviderHandler) refreshProviderKeyModels(ctx *fasthttp.RequestCtx) {
 
 	lib.RecordAuditChange(ctx, "provider_key.models_refreshed", "provider_key", keyID, refreshedKey.Name, nil, map[string]any{"provider": string(provider), "key_id": keyID})
 	SendJSON(ctx, refreshedKey)
+}
+
+// ListProviderKeyHealthResponse is the health snapshot for a provider's keys.
+type ListProviderKeyHealthResponse struct {
+	Health []configstoreTables.TableKeyHealth `json:"health"`
+	Total  int                                `json:"total"`
+}
+
+func (h *ProviderHandler) listProviderKeyHealth(ctx *fasthttp.RequestCtx) {
+	provider, err := getProviderFromCtx(ctx)
+	if err != nil {
+		SendError(ctx, fasthttp.StatusBadRequest, fmt.Sprintf("Invalid provider: %v", err))
+		return
+	}
+	if h.inMemoryStore.KeyHealthTracker == nil {
+		SendJSON(ctx, ListProviderKeyHealthResponse{Health: []configstoreTables.TableKeyHealth{}, Total: 0})
+		return
+	}
+	all := h.inMemoryStore.KeyHealthTracker.Snapshot()
+	out := make([]configstoreTables.TableKeyHealth, 0, len(all))
+	for _, row := range all {
+		if row.Provider == string(provider) {
+			out = append(out, row)
+		}
+	}
+	SendJSON(ctx, ListProviderKeyHealthResponse{Health: out, Total: len(out)})
+}
+
+func (h *ProviderHandler) resetProviderKeyHealth(ctx *fasthttp.RequestCtx) {
+	provider, err := getProviderFromCtx(ctx)
+	if err != nil {
+		SendError(ctx, fasthttp.StatusBadRequest, fmt.Sprintf("Invalid provider: %v", err))
+		return
+	}
+	keyID, err := getKeyIDFromCtx(ctx)
+	if err != nil {
+		SendError(ctx, fasthttp.StatusBadRequest, err.Error())
+		return
+	}
+	if _, err := h.inMemoryStore.GetProviderKeyRedacted(provider, keyID); err != nil {
+		if errors.Is(err, lib.ErrNotFound) {
+			SendError(ctx, fasthttp.StatusNotFound, fmt.Sprintf("Provider key not found: %v", err))
+			return
+		}
+		SendError(ctx, fasthttp.StatusInternalServerError, fmt.Sprintf("Failed to get provider key: %v", err))
+		return
+	}
+	if h.inMemoryStore.KeyHealthTracker != nil {
+		h.inMemoryStore.KeyHealthTracker.Reset(keyID)
+	}
+	lib.RecordAuditChange(ctx, "provider_key.health_reset", "provider_key", keyID, "", nil, map[string]any{"provider": string(provider), "key_id": keyID})
+	SendJSON(ctx, map[string]any{"status": "ok", "key_id": keyID})
+}
+
+// TestProviderKeyResponse reports the outcome of an on-demand key probe.
+type TestProviderKeyResponse struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message,omitempty"`
+}
+
+func (h *ProviderHandler) testProviderKey(ctx *fasthttp.RequestCtx) {
+	provider, err := getProviderFromCtx(ctx)
+	if err != nil {
+		SendError(ctx, fasthttp.StatusBadRequest, fmt.Sprintf("Invalid provider: %v", err))
+		return
+	}
+	keyID, err := getKeyIDFromCtx(ctx)
+	if err != nil {
+		SendError(ctx, fasthttp.StatusBadRequest, err.Error())
+		return
+	}
+	if _, err := h.inMemoryStore.GetProviderKeyRedacted(provider, keyID); err != nil {
+		if errors.Is(err, lib.ErrNotFound) {
+			SendError(ctx, fasthttp.StatusNotFound, fmt.Sprintf("Provider key not found: %v", err))
+			return
+		}
+		SendError(ctx, fasthttp.StatusInternalServerError, fmt.Sprintf("Failed to get provider key: %v", err))
+		return
+	}
+	probeErr := h.probeKey(ctx, provider, keyID)
+	if h.inMemoryStore.KeyHealthTracker != nil {
+		if probeErr != nil {
+			h.inMemoryStore.KeyHealthTracker.RecordFailure(keyID, string(provider), schemas.FailureClassCredential, probeErr.Error())
+		} else {
+			h.inMemoryStore.KeyHealthTracker.RecordSuccess(keyID)
+		}
+	}
+	if probeErr != nil {
+		SendJSONWithStatus(ctx, TestProviderKeyResponse{OK: false, Message: probeErr.Error()}, fasthttp.StatusOK)
+		return
+	}
+	SendJSON(ctx, TestProviderKeyResponse{OK: true})
+}
+
+func (h *ProviderHandler) probeKey(ctx context.Context, provider schemas.ModelProvider, keyID string) error {
+	if h.client == nil {
+		return fmt.Errorf("bifrost client not initialized")
+	}
+	bfCtx := schemas.NewBifrostContext(ctx, time.Now().Add(15*time.Second))
+	defer bfCtx.Cancel()
+	bfCtx.SetValue(schemas.BifrostContextKeySkipPluginPipeline, true)
+	bfCtx.SetValue(schemas.BifrostContextKeyValidateKeys, true)
+	id := keyID
+	_, bfErr := h.client.ListModelsRequest(bfCtx, &schemas.BifrostListModelsRequest{Provider: provider, KeyID: &id})
+	if bfErr != nil {
+		return fmt.Errorf("%s", bifrost.GetErrorMessage(bfErr))
+	}
+	return nil
 }
 
 // decodeKeyUpdate decodes a key update body with patch semantics: a field the

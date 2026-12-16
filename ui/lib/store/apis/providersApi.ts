@@ -14,6 +14,29 @@ import {
 import { DBKey, PricingOverrideMatchType, PricingOverridePatch, PricingOverrideScopeKind } from "@/lib/types/governance";
 import { baseApi } from "./baseApi";
 
+export interface ProviderKeyHealth {
+	key_id: string;
+	provider: string;
+	state: string;
+	failure_class: string;
+	last_error: string;
+	consecutive_failures: number;
+	cooldown_until?: string | null;
+	last_failure_at?: string | null;
+	last_success_at?: string | null;
+	updated_at: string;
+}
+
+export interface ListProviderKeyHealthResponse {
+	health: ProviderKeyHealth[];
+	total: number;
+}
+
+export interface TestProviderKeyResponse {
+	ok: boolean;
+	message?: string;
+}
+
 function sortProviders(a: ModelProvider, b: ModelProvider) {
 	const aIsCustom = !!a.custom_provider_config;
 	const bIsCustom = !!b.custom_provider_config;
@@ -542,6 +565,28 @@ export const providersApi = baseApi.injectEndpoints({
 			providesTags: ["DBKeys"],
 		}),
 
+		getProviderKeyHealth: builder.query<ProviderKeyHealth[], string>({
+			query: (provider) => `/providers/${encodeURIComponent(provider)}/keys/health`,
+			transformResponse: (response: ListProviderKeyHealthResponse) => response.health ?? [],
+			providesTags: (result, error, provider) => [{ type: "ProviderKeys", id: provider }],
+		}),
+
+		resetProviderKeyHealth: builder.mutation<{ status: string; key_id: string }, { provider: string; keyId: string }>({
+			query: ({ provider, keyId }) => ({
+				url: `/providers/${encodeURIComponent(provider)}/keys/${encodeURIComponent(keyId)}/reset-health`,
+				method: "POST",
+			}),
+			invalidatesTags: (result, error, { provider }) => [{ type: "ProviderKeys", id: provider }],
+		}),
+
+		testProviderKey: builder.mutation<TestProviderKeyResponse, { provider: string; keyId: string }>({
+			query: ({ provider, keyId }) => ({
+				url: `/providers/${encodeURIComponent(provider)}/keys/${encodeURIComponent(keyId)}/test`,
+				method: "POST",
+			}),
+			invalidatesTags: (result, error, { provider }) => [{ type: "ProviderKeys", id: provider }],
+		}),
+
 		// Get models with optional filtering
 		getModels: builder.query<ListModelsResponse, GetModelsRequest>({
 			query: ({ query, provider, keys, vks, limit, offset, unfiltered, decisions, classifierText, classifierScore }) => {
@@ -685,6 +730,9 @@ export const {
 	useDeleteProviderKeyMutation,
 	useRefreshProviderModelsMutation,
 	useRefreshProviderKeyModelsMutation,
+	useGetProviderKeyHealthQuery,
+	useResetProviderKeyHealthMutation,
+	useTestProviderKeyMutation,
 	useDeleteProviderMutation,
 	useGetAllKeysQuery,
 	useGetModelsQuery,

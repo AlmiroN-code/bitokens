@@ -38,6 +38,7 @@ import (
 	"github.com/maximhq/bifrost/framework"
 	"github.com/maximhq/bifrost/framework/configstore"
 	configstoreTables "github.com/maximhq/bifrost/framework/configstore/tables"
+	"github.com/maximhq/bifrost/framework/keyhealth"
 	"github.com/maximhq/bifrost/framework/encrypt"
 	"github.com/maximhq/bifrost/framework/envutils"
 	"github.com/maximhq/bifrost/framework/featureflags"
@@ -52,6 +53,7 @@ import (
 	"github.com/maximhq/bifrost/framework/openapimcp"
 	plugins "github.com/maximhq/bifrost/framework/plugins"
 	"github.com/maximhq/bifrost/framework/vectorstore"
+	"github.com/maximhq/bifrost/plugins/circuitbreaker"
 	"github.com/maximhq/bifrost/plugins/compat"
 	"github.com/maximhq/bifrost/plugins/governance"
 	"github.com/maximhq/bifrost/plugins/logging"
@@ -154,6 +156,7 @@ var builtinPluginNames = []string{
 	compat.PluginName,
 	maxim.PluginName,
 	routing.PluginName,
+	circuitbreaker.PluginName,
 }
 
 func GetBuiltinPluginNames() []string {
@@ -742,7 +745,8 @@ type Config struct {
 	GovernanceFileSync GovernanceFileSync
 
 	// Stores
-	ConfigStore configstore.ConfigStore
+	ConfigStore     configstore.ConfigStore
+	KeyHealthTracker *keyhealth.Tracker
 	VectorStore vectorstore.VectorStore
 	LogsStore   logstore.LogStore
 	// LogsStoreConfig is the effective logs store configuration used to create LogsStore.

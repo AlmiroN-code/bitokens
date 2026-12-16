@@ -23,6 +23,14 @@ type KeySelector func(ctx *BifrostContext, keys []Key, providerKey ModelProvider
 // from the available pool.
 type KeyPoolFilter func(ctx *BifrostContext, provider ModelProvider, model string, keys []Key) ([]Key, error)
 
+// KeyHealthRecorder receives per-key outcome signals from the retry loop so a
+// persistent health tracker can cool down failing keys across requests. All
+// methods must be safe for concurrent use and nil-safe callers.
+type KeyHealthRecorder interface {
+	RecordFailure(keyID, provider string, class FailureClass, errMsg string)
+	RecordSuccess(keyID string)
+}
+
 // BifrostConfig represents the configuration for initializing a Bifrost instance.
 // It contains the necessary components for setting up the system including account details,
 // plugins, logging, and initial pool size.
@@ -41,6 +49,7 @@ type BifrostConfig struct {
 	MCPConfig                *MCPConfig      // MCP (Model Context Protocol) configuration for tool integration
 	KeySelector              KeySelector     // Custom key selector function
 	KeyPoolFilter            KeyPoolFilter   // Optional hook to filter available keys before selection; nil = all keys eligible
+	KeyHealthRecorder        KeyHealthRecorder // Optional sink for per-key success/failure signals; nil = disabled
 	KVStore                  KVStore         // shared KV store for clustering/session stickiness; nil = disabled
 	SessionAffinity          SessionAffinity // Decides which key a session stays on; nil = Bifrost's own default, which needs KVStore to bind anything
 	ModelCatalog             ModelInfoProvider

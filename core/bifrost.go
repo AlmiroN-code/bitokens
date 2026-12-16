@@ -168,6 +168,7 @@ type Bifrost struct {
 	dropExcessRequests         atomic.Bool                           // If true, in cases where the queue is full, requests will not wait for the queue to be empty and will be dropped instead.
 	keySelector                schemas.KeySelector                   // Custom key selector function
 	keyPoolFilter              schemas.KeyPoolFilter                 // optional hook to veto keys before selection (nil = all eligible)
+	keyHealthRecorder          schemas.KeyHealthRecorder             // optional per-key outcome sink (nil = disabled)
 	kvStore                    schemas.KVStore                       // optional KV store for session stickiness (nil = disabled)
 	sessionAffinity            schemas.SessionAffinity               // decides which key a session stays on; never nil after Init
 }
@@ -322,6 +323,7 @@ func Init(ctx context.Context, config schemas.BifrostConfig) (*Bifrost, error) {
 		waitGroups:    sync.Map{},
 		keySelector:   config.KeySelector,
 		keyPoolFilter: config.KeyPoolFilter,
+		keyHealthRecorder: config.KeyHealthRecorder,
 		mcpCredStore:  credstore.NewCredStore(config.OAuth2Provider, config.MCPHeadersProvider, config.Logger),
 		logger:        config.Logger,
 		kvStore:       config.KVStore,
@@ -7338,6 +7340,7 @@ func executeRequestWithRetries[T any](
 	model string,
 	req *schemas.BifrostRequest,
 	logger schemas.Logger,
+	healthRecorder schemas.KeyHealthRecorder,
 ) (result T, bifrostError *schemas.BifrostError) {
 	var attempts int
 	isStreamRequest := IsStreamRequestType(requestType)
@@ -7890,6 +7893,9 @@ func executeRequestWithRetries[T any](
 		if bifrostError == nil ||
 			bifrostError.IsBifrostError ||
 			(bifrostError.Error != nil && bifrostError.Error.Type != nil && *bifrostError.Error.Type == schemas.RequestCancelled) {
+			if bifrostError == nil && healthRecorder != nil && currentKey.ID != "" {
+				healthRecorder.RecordSuccess(currentKey.ID)
+			}
 			// A timeout or a cancellation ends the attempt here, before the classification
 			// below would stamp its record, so it is labelled now. Keyless providers keep no
 			// trail of their own, and the last record may be another provider's.
@@ -7912,6 +7918,9 @@ func executeRequestWithRetries[T any](
 		// rest of the request, without backoff.
 		class := ClassifyFailure(bifrostError)
 		isPerKeyFailure := class.IsPerKey()
+		if healthRecorder != nil && currentKey.ID != "" && isPerKeyFailure {
+			healthRecorder.RecordFailure(currentKey.ID, string(providerKey), class, bifrostError.GetErrorString())
+		}
 		// Without a key provider there is nothing to rotate to, so the failure earns only
 		// the same-key retry it has always earned.
 		shouldRetry := class == schemas.FailureClassTransient || isPerKeyFailure
@@ -8810,7 +8819,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 					})
 				}
 				return streamCh, streamErr
-			}, keyProvider, req.RequestType, provider.GetProviderKey(), model, &req.BifrostRequest, bifrost.logger)
+			}, keyProvider, req.RequestType, provider.GetProviderKey(), model, &req.BifrostRequest, bifrost.logger, bifrost.keyHealthRecorder)
 		} else {
 			result, bifrostError = executeRequestWithRetries(req.Context, config, func(k schemas.Key) (*schemas.BifrostResponse, *schemas.BifrostError) {
 				if aliasConfig := k.Aliases.ResolveConfig(originalModelRequested); aliasConfig != nil {
@@ -8843,7 +8852,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 					return bifrost.runInjectedTools(provider, config, req, k, injectedTools)
 				}
 				return bifrost.handleProviderRequest(provider, config, req, k, keys)
-			}, keyProvider, req.RequestType, provider.GetProviderKey(), model, &req.BifrostRequest, bifrost.logger)
+			}, keyProvider, req.RequestType, provider.GetProviderKey(), model, &req.BifrostRequest, bifrost.logger, bifrost.keyHealthRecorder)
 			if bifrostError != nil && req.RequestType == schemas.ListModelsRequest {
 				if fallback := bifrost.lastKnownListModelsResponse(req.Context, provider.GetProviderKey(), req.BifrostRequest.ListModelsRequest, bifrostError); fallback != nil {
 					result, bifrostError = fallback, nil

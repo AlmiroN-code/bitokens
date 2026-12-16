@@ -625,6 +625,13 @@ var configstoreMigrationSteps = []migrationStep{
 	{IDs: []string{"add_raw_request_response_mode_column"}, run: migrationAddRawRequestResponseModeColumn},
 	{IDs: []string{safeguardsClassifierMigrationID}, run: migrateSafeguardsClassifierColumns},
 	{IDs: []string{"add_mcp_client_description_column"}, run: migrationAddMCPClientDescriptionColumn},
+	{IDs: []string{"add_audit_logs_table"}, run: migrationAddAuditLogsTable},
+	{IDs: []string{"add_circuit_breaker_tables"}, run: migrationAddCircuitBreakerTables},
+	{IDs: []string{"add_alerting_tables"}, run: migrationAddAlertingTables},
+	{IDs: []string{"add_org_governance_tables"}, run: migrationAddOrgGovernanceTables},
+	{IDs: []string{"add_guardrail_tables"}, run: migrationAddGuardrailTables},
+	{IDs: []string{"add_governance_user_active"}, run: migrationAddGovernanceUserActive},
+	{IDs: []string{"add_key_health_table"}, run: migrationAddKeyHealthTable},
 }
 
 // warpLogEmbeddingColumns are the semantic-search configuration columns added
@@ -18321,4 +18328,135 @@ func migrationAddMCPClientDescriptionColumn(ctx context.Context, db *gorm.DB, lo
 		return fmt.Errorf("error running %s migration: %w", migrationName, err)
 	}
 	return nil
+}
+
+func migrationAddAuditLogsTable(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_audit_logs_table"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableAuditLog{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(&tables.TableAuditLog{})
+		},
+	})
+}
+
+func migrationAddCircuitBreakerTables(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_circuit_breaker_tables"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableCircuitBreakerRule{}, &tables.TableCircuitBreakerState{}, &tables.TableCircuitBreakerEvent{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(&tables.TableCircuitBreakerRule{}, &tables.TableCircuitBreakerState{}, &tables.TableCircuitBreakerEvent{})
+		},
+	})
+}
+
+func migrationAddAlertingTables(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_alerting_tables"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableAlertChannel{}, &tables.TableAlertRule{}, &tables.TableAlertHistory{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(&tables.TableAlertChannel{}, &tables.TableAlertRule{}, &tables.TableAlertHistory{})
+		},
+	})
+}
+
+func migrationAddGuardrailTables(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_guardrail_tables"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(
+				&tables.TableGuardrailRule{},
+				&tables.TableGuardrailIncident{},
+			)
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(
+				&tables.TableGuardrailRule{},
+				&tables.TableGuardrailIncident{},
+			)
+		},
+	})
+}
+
+func migrationAddGovernanceUserActive(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_governance_user_active"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableGovernanceUser{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return nil
+		},
+	})
+}
+
+func migrationAddKeyHealthTable(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_key_health_table"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableKeyHealth{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return nil
+		},
+	})
+}
+
+func migrationAddOrgGovernanceTables(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_org_governance_tables"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(
+				&tables.TableRBACRole{},
+				&tables.TableRBACPermission{},
+				&tables.TableRBACRolePermission{},
+				&tables.TableGovernanceUser{},
+				&tables.TableGovernanceUserTeam{},
+				&tables.TableBusinessUnit{},
+				&tables.TableBusinessUnitUser{},
+				&tables.TableProject{},
+				&tables.TableProjectMember{},
+			)
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(
+				&tables.TableRBACRole{},
+				&tables.TableRBACPermission{},
+				&tables.TableRBACRolePermission{},
+				&tables.TableGovernanceUser{},
+				&tables.TableGovernanceUserTeam{},
+				&tables.TableBusinessUnit{},
+				&tables.TableBusinessUnitUser{},
+				&tables.TableProject{},
+				&tables.TableProjectMember{},
+			)
+		},
+	})
 }

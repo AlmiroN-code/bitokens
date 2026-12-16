@@ -16,17 +16,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getErrorMessage } from "@/lib/store";
 import {
+	ProviderKeyHealth,
 	useDeleteProviderKeyMutation,
+	useGetProviderKeyHealthQuery,
 	useGetProviderKeysQuery,
 	useRefreshProviderKeyModelsMutation,
 	useRefreshProviderModelsMutation,
+	useResetProviderKeyHealthMutation,
+	useTestProviderKeyMutation,
 	useUpdateProviderKeyMutation,
 } from "@/lib/store/apis/providersApi";
 import { ModelProvider } from "@/lib/types/config";
 import { cn } from "@/lib/utils";
 import { RbacOperation, RbacResource, useRbac } from "@enterprise/lib";
-import { AlertCircle, CheckCircle2, EllipsisIcon, PencilIcon, PlusIcon, RefreshCwIcon, TrashIcon } from "lucide-react";
-import { ReactNode, useState } from "react";
+import { AlertCircle, CheckCircle2, EllipsisIcon, HeartPulse, PencilIcon, PlusIcon, RefreshCwIcon, TrashIcon } from "lucide-react";
+import { ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 import AddNewKeySheet from "../dialogs/addNewKeySheet";
 import { useTranslation } from "react-i18next";
@@ -112,6 +116,15 @@ export default function ModelProviderKeysTableView({ provider, className, header
 	const [refreshProviderModels, { isLoading: isRefreshingProvider }] = useRefreshProviderModelsMutation();
 	const [refreshProviderKeyModels] = useRefreshProviderKeyModelsMutation();
 	const { data: keys = [] } = useGetProviderKeysQuery(provider.name);
+	const { data: keyHealth = [] } = useGetProviderKeyHealthQuery(provider.name);
+	const [resetProviderKeyHealth] = useResetProviderKeyHealthMutation();
+	const [testProviderKey, { isLoading: isTestingKey }] = useTestProviderKeyMutation();
+	const healthByKeyId = useMemo(() => {
+		const map = new Map<string, ProviderKeyHealth>();
+		for (const h of keyHealth) map.set(h.key_id, h);
+		return map;
+	}, [keyHealth]);
+	const [testingKeyIds, setTestingKeyIds] = useState<Set<string>>(new Set());
 	const isMutatingProviderKey = isUpdatingProviderKey || isDeletingProviderKey;
 	const [togglingKeyIds, setTogglingKeyIds] = useState<Set<string>>(new Set());
 	const [refreshingKeyIds, setRefreshingKeyIds] = useState<Set<string>>(new Set());
@@ -257,23 +270,25 @@ export default function ModelProviderKeysTableView({ provider, className, header
 				<div className="flex w-full flex-col gap-2 rounded-sm border">
 					<Table className="w-full min-w-[560px] table-fixed" data-testid="keys-table">
 						<colgroup>
-							<col className="w-[64%]" />
+							<col className="w-[52%]" />
+							<col className="w-[10%]" />
 							<col className="w-[12%]" />
 							<col className="w-[12%]" />
-							<col className="w-[12%]" />
+							<col className="w-[14%]" />
 						</colgroup>
 						<TableHeader className="w-full">
 							<TableRow>
 								<TableHead>{isVLLM ? t("providers.colModel") : isOllamaOrSGL ? t("providers.colServer") : t("providers.apiKey")}</TableHead>
 								<TableHead>{t("providers.weight")}</TableHead>
 								<TableHead>{t("providers.enabled")}</TableHead>
+								<TableHead>{t("providers.health")}</TableHead>
 								<TableHead className="text-right"></TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{keys.length === 0 && (
 								<TableRow data-testid="keys-table-empty-state">
-									<TableCell colSpan={4} className="py-6 text-center">
+									<TableCell colSpan={5} className="py-6 text-center">
 										{t("providers.noEntitiesFound", { entities: entityLabelPlural })}
 									</TableCell>
 								</TableRow>
@@ -397,6 +412,94 @@ export default function ModelProviderKeysTableView({ provider, className, header
 														});
 												}}
 											/>
+										</TableCell>
+										<TableCell data-testid={`key-health-${key.name}`}>
+											{(() => {
+												const health = healthByKeyId.get(key.id);
+												const cooling = health?.state === "cooling_down";
+												const degraded = health?.state === "degraded";
+												const isTesting = testingKeyIds.has(key.id) || isTestingKey;
+												const label = cooling
+													? t("providers.healthCooling")
+													: degraded
+														? t("providers.healthDegraded")
+														: t("providers.healthHealthy");
+												const color = cooling ? "text-destructive" : degraded ? "text-orange-500" : "text-green-600";
+												return (
+													<div className="flex items-center gap-1.5">
+														<Tooltip>
+															<TooltipTrigger asChild>
+																<span className="inline-flex items-center gap-1">
+																	<HeartPulse aria-hidden className={cn("h-4 w-4 flex-shrink-0", color)} />
+																	<span className={cn("text-xs", color)}>{label}</span>
+																</span>
+															</TooltipTrigger>
+															<TooltipContent className="max-w-xs break-words">
+																{health?.last_error
+																	? `${health.failure_class}: ${health.last_error}`
+																	: t("providers.healthNoErrors")}
+															</TooltipContent>
+														</Tooltip>
+														{hasUpdateProviderAccess && (cooling || degraded) ? (
+															<Tooltip>
+																<TooltipTrigger asChild>
+																	<Button
+																		variant="ghost"
+																		size="icon"
+																		data-testid={`key-health-reset-${key.name}`}
+																		aria-label={t("providers.healthReset")}
+																		onClick={(e) => {
+																			e.stopPropagation();
+																			resetProviderKeyHealth({ provider: provider.name, keyId: key.id })
+																				.unwrap()
+																				.then(() => toast.success(t("providers.healthResetDone")))
+																				.catch((err) => toast.error(t("providers.healthResetFailed"), { description: getErrorMessage(err) }));
+																		}}
+																	>
+																		<RefreshCwIcon className="h-3.5 w-3.5" />
+																	</Button>
+																</TooltipTrigger>
+																<TooltipContent>{t("providers.healthReset")}</TooltipContent>
+															</Tooltip>
+														) : null}
+														{hasUpdateProviderAccess ? (
+															<Tooltip>
+																<TooltipTrigger asChild>
+																	<Button
+																		variant="ghost"
+																		size="icon"
+																		disabled={isTesting}
+																		data-testid={`key-health-test-${key.name}`}
+																		aria-label={t("providers.healthTest")}
+																		onClick={(e) => {
+																			e.stopPropagation();
+																			setTestingKeyIds((prev) => new Set(prev).add(key.id));
+																			testProviderKey({ provider: provider.name, keyId: key.id })
+																				.unwrap()
+																				.then((res) =>
+																					res.ok
+																						? toast.success(t("providers.healthTestOk"))
+																						: toast.error(t("providers.healthTestFailed"), { description: res.message }),
+																				)
+																				.catch((err) => toast.error(t("providers.healthTestFailed"), { description: getErrorMessage(err) }))
+																				.finally(() =>
+																					setTestingKeyIds((prev) => {
+																						const next = new Set(prev);
+																						next.delete(key.id);
+																						return next;
+																					}),
+																				);
+																		}}
+																	>
+																		<HeartPulse className={cn("h-3.5 w-3.5", isTesting && "animate-pulse")} />
+																	</Button>
+																</TooltipTrigger>
+																<TooltipContent>{t("providers.healthTest")}</TooltipContent>
+															</Tooltip>
+														) : null}
+													</div>
+												);
+											})()}
 										</TableCell>
 										<TableCell className="text-right">
 											<div className="flex items-center justify-end space-x-2">

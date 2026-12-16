@@ -29,6 +29,7 @@ import (
 	"github.com/maximhq/bifrost/core/relay"
 	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/maximhq/bifrost/framework/configstore"
+	"github.com/maximhq/bifrost/framework/keyhealth"
 	"github.com/maximhq/bifrost/framework/configstore/tables"
 	"github.com/maximhq/bifrost/framework/encrypt"
 	"github.com/maximhq/bifrost/framework/logstore"
@@ -41,6 +42,7 @@ import (
 	"github.com/maximhq/bifrost/framework/vectorstore"
 	"github.com/maximhq/bifrost/framework/warp"
 	"github.com/maximhq/bifrost/framework/webhooks"
+	"github.com/maximhq/bifrost/plugins/circuitbreaker"
 	"github.com/maximhq/bifrost/plugins/governance"
 	"github.com/maximhq/bifrost/plugins/logging"
 	"github.com/maximhq/bifrost/plugins/otel"
@@ -296,6 +298,9 @@ type BifrostHTTPServer struct {
 	// must be assigned before RegisterUIRoutes, which builds the UI handler
 	// from it.
 	ShellRewriter handlers.ShellRewriter
+
+	brandingHandler *handlers.BrandingHandler
+	auditHandler    *handlers.AuditHandler
 
 	// unsubscribeCaptureDeletes releases the log-delete subscription that
 	// drops complexity request capture's vectors with their logs.
@@ -1784,6 +1789,8 @@ func (s *BifrostHTTPServer) ReloadClientConfigFromConfigStore(ctx context.Contex
 			RelayPlugins:       s.Config.GetLoadedRelayPlugins(),
 			MCPConfig:          mcpConfig,
 			Logger:             logger,
+			KeyHealthRecorder:  s.Config.KeyHealthTracker,
+			KeyPoolFilter:      s.Config.KeyHealthTracker.Filter,
 
 			// Read from this reload's snapshot: ClientConfig is rewritten under Mu
 			// by a concurrent config save.
@@ -3317,6 +3324,9 @@ func (s *BifrostHTTPServer) RegisterAPIRoutes(ctx context.Context, callbacks Ser
 	configHandler := handlers.NewConfigHandler(callbacks, s.Config)
 	pluginsHandler := handlers.NewPluginsHandler(callbacks, s.Config.ConfigStore)
 	sessionHandler := handlers.NewSessionHandler(s.Config.ConfigStore, s.WSTicketStore)
+	if s.auditHandler != nil {
+		sessionHandler.SetAuditHandler(s.auditHandler)
+	}
 	if s.setupLockInstalled && s.AuthMiddleware != nil {
 		sessionHandler.SetSetupLock(s.AuthMiddleware)
 	}
@@ -3360,7 +3370,34 @@ func (s *BifrostHTTPServer) RegisterAPIRoutes(ctx context.Context, callbacks Ser
 	if sessionHandler != nil {
 		sessionHandler.RegisterRoutes(s.Router, middlewares...)
 	}
-	handlers.NewSSOLoginHandler(s.Config.ConfigStore).RegisterRoutes(s.Router, middlewares...)
+	ssoLoginHandler := handlers.NewSSOLoginHandler(s.Config.ConfigStore)
+	if s.auditHandler != nil {
+		ssoLoginHandler.SetAuditHandler(s.auditHandler)
+	}
+	ssoLoginHandler.RegisterRoutes(s.Router, middlewares...)
+	s.brandingHandler = handlers.NewBrandingHandler(s.Config.ConfigStore, s.BasePath)
+	if s.auditHandler != nil {
+		s.brandingHandler.SetAuditHandler(s.auditHandler)
+	}
+	s.brandingHandler.RegisterRoutes(s.Router, middlewares...)
+	if s.auditHandler != nil {
+		s.auditHandler.RegisterRoutes(s.Router, middlewares...)
+	}
+	if s.Config.ConfigStore != nil {
+		alertingSvc := handlers.NewAlertingService(s.Ctx, s.Config.ConfigStore, s.notificationPublisher(), logger, s.HTTPClientFactory)
+		alertingHandler := handlers.NewAlertingHandler(s.Config.ConfigStore, logger)
+		alertingHandler.SetService(alertingSvc)
+		alertingHandler.RegisterRoutes(s.Router, middlewares...)
+		cbHandler := handlers.NewCircuitBreakerHandler(s.Config.ConfigStore)
+		cbHandler.SetAlertingService(alertingSvc)
+		cbHandler.RegisterRoutes(s.Router, middlewares...)
+		grHandler := handlers.NewGuardrailsHandler(s.Config.ConfigStore)
+		grHandler.RegisterRoutes(s.Router, middlewares...)
+		alertingSvc.Start()
+		if p := circuitbreaker.Active(); p != nil {
+			p.SetTransitionHandler(alertingSvc.Trigger)
+		}
+	}
 	if promptsHandler != nil {
 		promptsHandler.RegisterRoutes(s.Router, middlewares...)
 	}
@@ -3385,6 +3422,12 @@ func (s *BifrostHTTPServer) RegisterAPIRoutes(ctx context.Context, callbacks Ser
 			overrides = provider.GetGovernanceRouteOverrides(ctx)
 		}
 		governanceHandler.RegisterRoutesWithOverrides(s.Router, overrides, middlewares...)
+	}
+	if s.Config.ConfigStore != nil {
+		orgHandler := handlers.NewOrgHandler(s.Config.ConfigStore, logger)
+		orgHandler.RegisterRoutes(s.Router, middlewares...)
+		scimHandler := handlers.NewSCIMHandler(s.Config.ConfigStore, logger)
+		scimHandler.RegisterRoutes(s.Router, middlewares...)
 	}
 	if routingHandler != nil {
 		routingHandler.RegisterRoutes(s.Router, middlewares...)
@@ -3478,7 +3521,11 @@ func (s *BifrostHTTPServer) ObserveWarmupRoutingEmbedding(provider, model string
 // RegisterUIRoutes registers the UI handler with the specified router
 func (s *BifrostHTTPServer) RegisterUIRoutes(middlewares ...schemas.BifrostHTTPMiddleware) {
 	// WARNING: This UI handler needs to be registered after all the other handlers
-	handlers.NewUIHandler(s.UIContent, s.ShellRewriter, s.BasePath).RegisterRoutes(s.Router, middlewares...)
+	uiHandler := handlers.NewUIHandler(s.UIContent, s.ShellRewriter, s.BasePath)
+	if s.ShellRewriter == nil && s.brandingHandler != nil {
+		uiHandler.SetShellRewriter(s.brandingHandler.RewriteShell)
+	}
+	uiHandler.RegisterRoutes(s.Router, middlewares...)
 }
 
 // GetAllRedactedKeys gets all redacted keys from the config store
@@ -3739,6 +3786,7 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	// proxy it loaded.
 	s.HTTPClientFactory = s.Config.HTTPClientFactory
 	handlers.SetSkillFetchHTTPClientFactory(s.HTTPClientFactory)
+	handlers.SetAlertingHTTPClientFactory(s.HTTPClientFactory)
 	// Initialize WebSocket handler early so plugins can wire event broadcasters during Init.
 	// Log callbacks are registered later in RegisterAPIRoutes when logging plugin is available.
 	s.WebSocketHandler = handlers.NewWebSocketHandler(s.Ctx, s.Config.ClientConfig.AllowedOrigins)
@@ -3858,6 +3906,9 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	if s.Config.MCPPerUserDiscoveryStore != nil {
 		perUserDiscoveryStore = s.Config.MCPPerUserDiscoveryStore
 	}
+	if s.Config.KeyHealthTracker == nil {
+		s.Config.KeyHealthTracker = keyhealth.NewTracker(s.Config.ConfigStore, logger)
+	}
 	s.Client, err = bifrost.Init(ctx, schemas.BifrostConfig{
 		Account:            account,
 		InitialPoolSize:    s.Config.ClientConfig.InitialPoolSize,
@@ -3872,6 +3923,8 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 		Logger:             logger,
 		KVStore:            s.Config.KVStore,
 		ModelCatalog:       s.Config.ModelCatalog,
+		KeyHealthRecorder:  s.Config.KeyHealthTracker,
+		KeyPoolFilter:      s.Config.KeyHealthTracker.Filter,
 
 		MCPSharedDiscoveryStore:  sharedDiscoveryStore,
 		MCPPerUserDiscoveryStore: perUserDiscoveryStore,
@@ -3919,6 +3972,26 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	commonMiddlewares := s.PrepareCommonMiddlewares()
 	apiMiddlewares := commonMiddlewares
 	inferenceMiddlewares := commonMiddlewares
+	if s.Config.ConfigStore != nil {
+		s.auditHandler = handlers.NewAuditHandler(s.Config.ConfigStore)
+		s.auditHandler.SetActorResolver(func() string {
+			if s.AuthMiddleware == nil {
+				return ""
+			}
+			cfg := s.AuthMiddleware.AuthConfig()
+			if cfg == nil || cfg.AdminUserName == nil {
+				return ""
+			}
+			return cfg.AdminUserName.GetValue()
+		}, func() bool {
+			if s.AuthMiddleware == nil {
+				return false
+			}
+			cfg := s.AuthMiddleware.AuthConfig()
+			return cfg == nil || !cfg.IsEnabled
+		})
+		apiMiddlewares = append(apiMiddlewares, s.auditHandler.Middleware())
+	}
 	if s.Config.ConfigStore == nil {
 		logger.Error("auth middleware requires config store, skipping auth middleware initialization")
 		// No auth runs in this mode, so mark every API request as bypassed; otherwise the
