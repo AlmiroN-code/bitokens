@@ -656,7 +656,8 @@
 		"needSecurityAfter": "Depois de gerada, terá de usar esta chave API em todas as chamadas às APIs de administração do biTokens e à interface.",
 		"inferenceAuthDisabled": "A autenticação está atualmente <strong>desativada para chamadas à API de inferência</strong>. Pode fazer pedidos de inferência sem autenticação. As chamadas ao painel e à API de administração ainda exigem autenticação Basic com as suas credenciais de administrador codificadas no formato padrão <code>username:password</code> com codificação base64.",
 		"useBasicAuth": "Use autenticação Basic com as suas credenciais de administrador ao fazer chamadas API ao biTokens. Codifique as suas credenciais no formato padrão <code>username:password</code> com codificação base64.",
-		"example": "Exemplo:"
+		"example": "Exemplo:",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Repositório de competências",
@@ -1112,12 +1113,41 @@
 		"quickStartGuide": "Guia de início rápido",
 		"readMore": "Ler mais",
 		"items": {
-			"quickStart": ["Configuração do transporte HTTP", "Utilização do pacote Go", "Guia do Docker"],
-			"architecture": ["Visão geral do sistema", "Fluxo de pedidos", "Modelo de concorrência", "Decisões de design"],
-			"usageGuides": ["Configuração de fornecedores", "Gestão de chaves", "Tratamento de erros", "Memória e rede"],
-			"contributing": ["Guia de contribuição", "Adicionar fornecedores", "Desenvolvimento de plugins", "Convenções de código"],
-			"integrationExamples": ["Integração com OpenAI", "Integração com Anthropic", "Integração com GenAI", "Guias de migração"],
-			"benchmarks": ["Resultados do teste de 5K RPS", "Métricas de desempenho", "Ajuste de configuração", "Comparações de hardware"]
+			"quickStart": [
+				"Configuração do transporte HTTP",
+				"Utilização do pacote Go",
+				"Guia do Docker"
+			],
+			"architecture": [
+				"Visão geral do sistema",
+				"Fluxo de pedidos",
+				"Modelo de concorrência",
+				"Decisões de design"
+			],
+			"usageGuides": [
+				"Configuração de fornecedores",
+				"Gestão de chaves",
+				"Tratamento de erros",
+				"Memória e rede"
+			],
+			"contributing": [
+				"Guia de contribuição",
+				"Adicionar fornecedores",
+				"Desenvolvimento de plugins",
+				"Convenções de código"
+			],
+			"integrationExamples": [
+				"Integração com OpenAI",
+				"Integração com Anthropic",
+				"Integração com GenAI",
+				"Guias de migração"
+			],
+			"benchmarks": [
+				"Resultados do teste de 5K RPS",
+				"Métricas de desempenho",
+				"Ajuste de configuração",
+				"Comparações de hardware"
+			]
 		}
 	},
 	"warp": {
@@ -1834,5 +1864,20 @@
 		"accessTokenTtlInvalid": "O TTL do token de acesso tem de ser pelo menos 60 segundos.",
 		"allowTempTokenLabel": "Permitir ligações de autenticação com token temporário",
 		"allowTempTokenDescription": "Quando ativado, as ligações OAuth MCP por utilizador e as ligações de início de sessão do Claude Code podem incluir um token com âmbito de curta duração para que alguém sem sessão ativa no painel biTokens possa concluir o fluxo. Mantenha desativado para exigir autenticação normal do painel."
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

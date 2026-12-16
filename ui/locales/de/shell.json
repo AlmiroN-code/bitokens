@@ -175,8 +175,35 @@
 		"skillsSettings": "Konfiguration des Skills-Marketplace"
 	},
 	"home": {
-		"unlockTitle": "Persönliche Startseite freischalten",
-		"unlockDescription": "Diese Funktion ist Teil der biTokens-Enterprise-Lizenz. Die Startseite zeigt jeder Person die eigene Nutzung, Schlüssel, Budgets und Zugriffe."
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "Befehlsmenü",
@@ -561,7 +588,9 @@
 			"no_bifrost_mcp": {
 				"summary": "Warp ist auf dieser Bereitstellung nicht eingerichtet.",
 				"cause": "Warp benötigt den biTokens MCP, um die Konfiguration dieser Bereitstellung zu lesen, und er ist nicht geladen.",
-				"suggestions": ["Bitte einen Administrator, die biTokens-URL in den Client-Einstellungen festzulegen."]
+				"suggestions": [
+					"Bitte einen Administrator, die biTokens-URL in den Client-Einstellungen festzulegen."
+				]
 			},
 			"not_configured": {
 				"summary": "Warp ist noch nicht konfiguriert.",

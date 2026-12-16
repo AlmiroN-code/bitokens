@@ -13,6 +13,7 @@
 |---|---|---|
 | OIDC SSO-вход в дашборд (authorization code + PKCE, state, nonce) | `transports/bifrost-http/handlers/ssologin.go`, `server.go`, `middlewares.go`, `ui/app/_fallbacks/enterprise/components/login/loginView.tsx` | В корпоративной лицензии SSO платное; здесь своё |
 | Бренд **biTokens** (title, лоадер, лого, favicon, строки локалей) | `ui/index.html`, `ui/public/bitokens-*`, `ui/lib/hooks/useBranding.ts`, `ui/locales/*/*.json` | Отвязаться от бренда Bifrost |
+| Свой брендинг: загрузка логотипа и иконки без enterprise-лицензии (`/api/branding`, раздел Настройки → Брендинг) | `transports/bifrost-http/handlers/branding.go`, `server.go`, `middlewares.go`, `handlers/ui.go`, `ui/app/workspace/config/branding/page.tsx`, `ui/app/_fallbacks/enterprise/components/branding/brandingView.tsx`, `ui/lib/hooks/useBranding.ts`, `ui/components/navigation/navItems.tsx` | Раньше раздел был заглушкой Enterprise |
 | Копия Dockerfile для сборки | `transports/Dockerfile.local` | Сборка форка |
 
 Внутренние имена **не менялись** намеренно: env `BIFROST_*`, префиксы `/api/*`, cookie, Go-модуль, имя бинарника, БД. Это оставляет базу совместимой с upstream — обновление делается `git rebase`/cherry-pick поверх тегов `transports/v2.x.y`.

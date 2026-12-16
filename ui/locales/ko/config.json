@@ -656,7 +656,8 @@
 		"needSecurityAfter": "일단 생성되면 biTokens 관리자 API 및 UI에 대한 모든 API 호출에 이 API 키를 사용해야 해요.",
 		"inferenceAuthDisabled": "현재 <strong>추론 API 호출</strong>에 대한 인증이 비활성화되어 있어요. 인증 없이 추론 요청을 할 수 있어요. 대시보드 및 관리자 API 호출에는 base64 인코딩을 사용하여 표준 <code>사용자 이름:비밀번호</code> 형식으로 인코딩된 관리자 자격 증명이 포함된 기본 인증이 여전히 필요해요.",
 		"useBasicAuth": "biTokens에 API 호출을 할 때 관리자 자격 증명과 함께 기본 인증을 사용하세요. base64 인코딩을 사용하여 표준 <code>사용자 이름:비밀번호</code> 형식으로 자격 증명을 인코딩해요.",
-		"example": "예:"
+		"example": "예:",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "기술 저장소",
@@ -1858,5 +1859,20 @@
 		"accessTokenTtlInvalid": "액세스 토큰 TTL은 60초 이상이어야 해요.",
 		"allowTempTokenLabel": "임시 토큰 인증 링크 허용",
 		"allowTempTokenDescription": "활성화되면 사용자별 MCP OAuth 링크와 Claude Code 로그인 링크에 단기 범위 토큰이 포함될 수 있으므로 활성 biTokens 대시보드 세션이 없는 사람이 흐름을 완료할 수 있어요. 일반 대시보드 인증을 요구하려면 비활성화된 상태로 유지하세요."
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

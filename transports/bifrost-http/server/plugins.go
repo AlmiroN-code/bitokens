@@ -7,8 +7,10 @@ import (
 	"slices"
 
 	"github.com/maximhq/bifrost/core/schemas"
+	"github.com/maximhq/bifrost/plugins/circuitbreaker"
 	"github.com/maximhq/bifrost/plugins/compat"
 	"github.com/maximhq/bifrost/plugins/governance"
+	"github.com/maximhq/bifrost/plugins/guardrails"
 	"github.com/maximhq/bifrost/plugins/logging"
 	"github.com/maximhq/bifrost/plugins/maxim"
 	"github.com/maximhq/bifrost/plugins/modelcatalogresolver"
@@ -200,6 +202,12 @@ func loadBuiltinPlugin(ctx context.Context, name string, pluginConfig any, bifro
 		}
 		return compat.Init(*compatConfig, logger, bifrostConfig.ModelCatalog)
 
+	case circuitbreaker.PluginName:
+		return circuitbreaker.Init(ctx, &circuitbreaker.Config{}, logger, bifrostConfig.ConfigStore, bifrostConfig.EventBroadcaster)
+
+	case guardrails.PluginName:
+		return guardrails.Init(ctx, &guardrails.Config{}, logger, bifrostConfig.ConfigStore)
+
 	case modelcatalogresolver.PluginName:
 		return modelcatalogresolver.Init(bifrostConfig.ModelCatalog, logger)
 
@@ -357,7 +365,31 @@ func (s *BifrostHTTPServer) loadBuiltinPlugins(ctx context.Context) error {
 	}
 	s.Config.SetPluginOrderInfo(maxim.PluginName, builtinPlacement, schemas.Ptr(9))
 
-	// 10. ModelCatalogResolver (last routing layer — fills req.Provider from catalog only when
+	// 10. Circuit breaker (built-in, always active; rules live in circuit_breaker_rules)
+	cbConfig := s.getPluginConfig(circuitbreaker.PluginName)
+	if cbConfig != nil && !cbConfig.Enabled {
+		s.markPluginDisabled(circuitbreaker.PluginName)
+		s.Config.SetPluginOrderInfo(circuitbreaker.PluginName, builtinPlacement, schemas.Ptr(10))
+	} else {
+		if err := s.registerPluginWithStatus(ctx, circuitbreaker.PluginName, nil, nil, false); err != nil {
+			return err
+		}
+		s.Config.SetPluginOrderInfo(circuitbreaker.PluginName, builtinPlacement, schemas.Ptr(10))
+	}
+
+	// 11. Guardrails (built-in, always active; rules live in guardrail_rules)
+	grConfig := s.getPluginConfig(guardrails.PluginName)
+	if grConfig != nil && !grConfig.Enabled {
+		s.markPluginDisabled(guardrails.PluginName)
+		s.Config.SetPluginOrderInfo(guardrails.PluginName, builtinPlacement, schemas.Ptr(11))
+	} else {
+		if err := s.registerPluginWithStatus(ctx, guardrails.PluginName, nil, nil, false); err != nil {
+			return err
+		}
+		s.Config.SetPluginOrderInfo(guardrails.PluginName, builtinPlacement, schemas.Ptr(11))
+	}
+
+	// 12. ModelCatalogResolver (last routing layer — fills req.Provider from catalog only when
 	// no earlier routing plugin (governance routing rules, governance VK LB, enterprise LB)
 	// already set one. CEL rules can still match on provider == "" because this runs last.
 	// Requires a model catalog; only register when one is configured.

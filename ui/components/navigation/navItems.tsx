@@ -180,18 +180,14 @@ export function useNavItems(): NavItem[] {
 
 	const items = useMemo(
 		() => [
-			...(IS_ENTERPRISE
-				? [
-						{
-							id: "home",
-							title: t("nav.home"),
-							url: "/workspace/home",
-							icon: House,
-							description: t("navDesc.home"),
-							hasAccess: true,
-						},
-					]
-				: []),
+			{
+				id: "home",
+				title: t("nav.home"),
+				url: "/workspace/home",
+				icon: House,
+				description: t("navDesc.home"),
+				hasAccess: true,
+			},
 			{
 				id: "observability",
 				title: t("nav.observability"),
@@ -315,7 +311,6 @@ export function useNavItems(): NavItem[] {
 						id: "models.circuit-breaker",
 						title: t("nav.circuitBreaker"),
 						url: "/workspace/circuit-breaker",
-						enterpriseOnly: true,
 						icon: CircuitBoard,
 						hasAccess: hasCircuitBreakerAccess,
 					},
@@ -451,7 +446,6 @@ export function useNavItems(): NavItem[] {
 				id: "alerting",
 				title: t("nav.alerting"),
 				url: "/workspace/alerting",
-				enterpriseOnly: true,
 				icon: Siren,
 				hasAccess: hasAlertingAccess,
 				subItems: [
@@ -570,7 +564,6 @@ export function useNavItems(): NavItem[] {
 						id: "governance.audit-logs",
 						title: t("nav.auditLogs"),
 						url: "/workspace/audit-logs",
-						enterpriseOnly: true,
 						icon: ScrollText,
 						hasAccess: hasAuditLogsAccess,
 					},
@@ -828,7 +821,6 @@ export function useNavItems(): NavItem[] {
 						id: "settings.api-keys",
 						title: t("nav.apiKeys"),
 						url: "/workspace/config/api-keys",
-						enterpriseOnly: true,
 						icon: KeyRound,
 						hasAccess: hasAPIKeyAccess,
 					},
@@ -846,16 +838,16 @@ export function useNavItems(): NavItem[] {
 						icon: Flag,
 						hasAccess: hasFeatureFlagsAccess,
 					},
+					{
+						id: "settings.branding",
+						title: t("nav.branding"),
+						url: "/workspace/config/branding",
+						icon: Palette,
+						description: t("navDesc.branding"),
+						hasAccess: hasSettingsAccess,
+					},
 					...(IS_ENTERPRISE
 						? [
-								{
-									id: "settings.branding",
-									title: t("nav.branding"),
-									url: "/workspace/config/branding",
-									icon: Palette,
-									description: t("navDesc.branding"),
-									hasAccess: hasSettingsAccess,
-								},
 								{
 									id: "settings.license",
 									title: t("nav.licenseInfo"),

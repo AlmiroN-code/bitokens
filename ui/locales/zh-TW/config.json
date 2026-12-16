@@ -656,7 +656,8 @@
 		"needSecurityAfter": "生成後，你需要使用此 API 金鑰呼叫 biTokens 管理 API 與 UI。",
 		"inferenceAuthDisabled": "推理 API 呼叫的身分驗證目前為<strong>已停用</strong>。你可以在不認證的情況下發起推理請求。儀表板與管理 API 呼叫仍需使用標準 <code>username:password</code> 經 base64 編碼的 Basic 認證。",
 		"useBasicAuth": "呼叫 biTokens API 時請使用管理員憑證的 Basic 認證。將憑證按標準 <code>username:password</code> 格式進行 base64 編碼。",
-		"example": "範例："
+		"example": "範例：",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Skill 倉庫",
@@ -1858,5 +1859,20 @@
 		"accessTokenTtlInvalid": "存取令牌 TTL 至少為 60 秒。",
 		"allowTempTokenLabel": "允許臨時令牌認證連結",
 		"allowTempTokenDescription": "啟用後，使用者的 MCP OAuth 連結和 Claude Code 登入連結可包含許可權範圍受限的短期令牌，讓尚未登入 biTokens 儀表板的使用者也能完成認證流程。保持關閉則要求使用者先透過常規儀表板認證。"
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

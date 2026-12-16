@@ -175,8 +175,35 @@
 		"skillsSettings": "기술 마켓플레이스 구성"
 	},
 	"home": {
-		"unlockTitle": "개인 홈 잠금 해제",
-		"unlockDescription": "이 기능은 biTokens 엔터프라이즈 라이선스의 일부입니다. 홈에서는 각 사용자 자신의 사용량, 키, 예산, 접근 권한을 보여 줍니다."
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "명령 메뉴",
@@ -561,7 +588,9 @@
 			"no_bifrost_mcp": {
 				"summary": "이 배포에는 Warp가 설정되어 있지 않습니다.",
 				"cause": "Warp는 이 배포의 구성을 읽으려면 biTokens MCP가 필요하지만, 로드되어 있지 않습니다.",
-				"suggestions": ["관리자에게 클라이언트 설정에서 biTokens URL을 설정하도록 요청하세요."]
+				"suggestions": [
+					"관리자에게 클라이언트 설정에서 biTokens URL을 설정하도록 요청하세요."
+				]
 			},
 			"not_configured": {
 				"summary": "Warp가 아직 구성되지 않았습니다.",

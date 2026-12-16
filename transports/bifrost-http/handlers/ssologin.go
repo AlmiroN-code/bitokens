@@ -73,6 +73,7 @@ type ssoState struct {
 type SSOLoginHandler struct {
 	store  configstore.ConfigStore
 	client *http.Client
+	audit  *AuditHandler
 
 	mu          sync.Mutex
 	states      map[string]ssoState
@@ -134,6 +135,37 @@ func (h *SSOLoginHandler) RegisterRoutes(r *router.Router, middlewares ...schema
 	r.PUT("/api/sso/admin/config", lib.ChainMiddlewares(h.putAdminConfig, middlewares...))
 }
 
+func (h *SSOLoginHandler) SetAuditHandler(a *AuditHandler) {
+	h.audit = a
+}
+
+func (h *SSOLoginHandler) recordAudit(ctx *fasthttp.RequestCtx, action, actor, status string, details any) {
+	if h.audit == nil {
+		return
+	}
+	var detailsJSON string
+	if details != nil {
+		if b, err := json.Marshal(details); err == nil {
+			detailsJSON = string(b)
+		}
+	}
+	h.audit.RecordEntry(&tables.TableAuditLog{
+		Timestamp:    time.Now().UTC(),
+		Actor:        actor,
+		ActorType:    "sso",
+		Action:       action,
+		ResourceType: "sso",
+		ResourceName: "sso",
+		Status:       status,
+		Details:      detailsJSON,
+		Method:       string(ctx.Method()),
+		Path:         string(ctx.Request.URI().PathOriginal()),
+		StatusCode:   ctx.Response.StatusCode(),
+		IP:           string(ctx.RemoteIP()),
+		UserAgent:    string(ctx.Request.Header.UserAgent()),
+	})
+}
+
 func (h *SSOLoginHandler) getPublicConfig(ctx *fasthttp.RequestCtx) {
 	cfg, err := h.LoadConfig(context.Background())
 	if err != nil {
@@ -167,6 +199,7 @@ func (h *SSOLoginHandler) putAdminConfig(ctx *fasthttp.RequestCtx) {
 		SendError(ctx, fasthttp.StatusInternalServerError, err.Error())
 		return
 	}
+	h.recordAudit(ctx, "sso.config_updated", "", "success", map[string]any{"enabled": cfg.Enabled, "issuer_url": cfg.IssuerURL, "client_id": cfg.ClientID, "display_name": cfg.DisplayName})
 	SendJSON(ctx, map[string]any{"message": "sso config saved"})
 }
 
@@ -325,10 +358,12 @@ func (h *SSOLoginHandler) callback(ctx *fasthttp.RequestCtx) {
 		UpdatedAt: now,
 	}
 	if err := h.store.CreateSession(context.Background(), session); err != nil {
+		h.recordAudit(ctx, "sso.login", ssoActorName(claims), "failed", nil)
 		SendError(ctx, fasthttp.StatusInternalServerError, "failed to create session")
 		return
 	}
 	setSessionTokenCookie(ctx, token, now.Add(ssoSessionTTL))
+	h.recordAudit(ctx, "sso.login", ssoActorName(claims), "success", nil)
 	next := st.Next
 	if next == "" {
 		next = "/"
@@ -433,6 +468,15 @@ func checkSSOClaims(cfg *SSOLoginConfig, claims map[string]any, nonce string) er
 		}
 	}
 	return nil
+}
+
+func ssoActorName(claims map[string]any) string {
+	for _, k := range []string{"preferred_username", "email", "sub"} {
+		if v := claimString(claims, k); v != "" {
+			return v
+		}
+	}
+	return "sso"
 }
 
 func claimString(claims map[string]any, key string) string {

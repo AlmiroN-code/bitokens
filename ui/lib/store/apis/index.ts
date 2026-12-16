@@ -3,8 +3,13 @@ export { baseApi, clearAuthStorage, getErrorCode, getErrorMessage, setAuthToken 
 
 // API slices and hooks
 export * from "./agentLogsApi";
+export * from "./alertingApi";
 export * from "./agentsApi";
+export * from "./auditLogsApi";
 export * from "./brandingApi";
+export * from "./circuitBreakerApi";
+export * from "./guardrailsApi";
+export * from "./scimApi";
 export * from "./configApi";
 export * from "./featureFlagsApi";
 export * from "./devApi";
@@ -15,6 +20,7 @@ export * from "./mcpLogsApi";
 export * from "./mcpPerUserHeadersApi";
 export * from "./mcpSessionsApi";
 export * from "./notificationsApi";
+export * from "./orgApi";
 export * from "./rssFeedsApi";
 export * from "./sidekiqApi";
 export * from "./oauth2ConsentApi";

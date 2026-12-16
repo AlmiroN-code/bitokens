@@ -30,20 +30,10 @@ export default function ContactUsView({ icon, title, description, className, rea
 						className="mx-auto mt-6"
 						data-testid={testIdPrefix ? `${testIdPrefix}-read-more` : undefined}
 						onClick={() => {
-							window.open(`${readmeLink}?utm_source=bfd`, "_blank", "noopener,noreferrer");
+							window.open(readmeLink, "_blank", "noopener,noreferrer");
 						}}
 					>
 						{t("contactUs.readMore")} <ArrowUpRight className="text-muted-foreground h-3 w-3" />
-					</Button>
-					<Button
-						className="mx-auto mt-6"
-						aria-label={t("contactUs.bookDemoAria")}
-						data-testid={testIdPrefix ? `${testIdPrefix}-book-demo` : undefined}
-						onClick={() => {
-							window.open("https://calendly.com/maximai/bifrost-demo?utm_source=bfd_ent", "_blank", "noopener,noreferrer");
-						}}
-					>
-						{t("contactUs.bookDemo")}
 					</Button>
 				</div>
 			</div>

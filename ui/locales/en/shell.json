@@ -175,8 +175,35 @@
 		"skillsSettings": "Skills marketplace configuration"
 	},
 	"home": {
-		"unlockTitle": "Unlock your personal Home page",
-		"unlockDescription": "This feature is a part of the biTokens enterprise license. Home shows each user their own usage, keys, budgets and access."
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "Command menu",
@@ -561,12 +588,17 @@
 			"no_bifrost_mcp": {
 				"summary": "Warp isn't set up on this deployment.",
 				"cause": "Warp needs the biTokens MCP to read this deployment's configuration, and it is not loaded.",
-				"suggestions": ["Ask an administrator to set the biTokens URL in Client settings."]
+				"suggestions": [
+					"Ask an administrator to set the biTokens URL in Client settings."
+				]
 			},
 			"not_configured": {
 				"summary": "Warp is not configured yet.",
 				"cause": "No provider and model are set, or Warp is switched off in settings.",
-				"suggestions": ["Open Warp settings and choose a provider and model.", "Make sure Enable Warp is switched on."]
+				"suggestions": [
+					"Open Warp settings and choose a provider and model.",
+					"Make sure Enable Warp is switched on."
+				]
 			},
 			"max_iterations": {
 				"summary": "Warp could not settle on an answer.",
@@ -599,7 +631,10 @@
 			"tool_error": {
 				"summary": "A query failed.",
 				"cause": "One of Warp's data queries returned an error, and it could not recover within its remaining steps.",
-				"suggestions": ["Try a narrower time range.", "Check that the model, key or team you named actually exists."]
+				"suggestions": [
+					"Try a narrower time range.",
+					"Check that the model, key or team you named actually exists."
+				]
 			},
 			"cancelled": {
 				"summary": "Stopped.",
@@ -609,7 +644,10 @@
 			"unknown": {
 				"summary": "Something went wrong.",
 				"cause": "Warp returned an error without a recognised code.",
-				"suggestions": ["Try the question again.", "If it keeps happening, report it with the details below."]
+				"suggestions": [
+					"Try the question again.",
+					"If it keeps happening, report it with the details below."
+				]
 			},
 			"access_denied": {
 				"summary": "Your account doesn't have access to Warp's model.",

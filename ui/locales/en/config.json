@@ -594,6 +594,49 @@
 		"scim": "SCIM",
 		"scimHelp": "Use proxy for SCIM directory sync requests.",
 		"scimEnterpriseOnly": "SCIM proxy support is available in biTokens Enterprise.",
+		"scimManagement": {
+			"title": "SCIM Provisioning",
+			"subtitle": "Manage users and groups synced from your identity provider.",
+			"tabs": { "users": "Users", "groups": "Groups" },
+			"refresh": "Refresh",
+			"addUser": "Add User",
+			"addGroup": "Add Group",
+			"editUser": "Edit User",
+			"emptyUsers": "No users provisioned yet.",
+			"emptyGroups": "No groups provisioned yet.",
+			"active": "Active",
+			"inactive": "Inactive",
+			"columns": {
+				"userName": "User Name",
+				"displayName": "Display Name",
+				"active": "Status",
+				"groupName": "Group Name",
+				"members": "Members",
+				"actions": "Actions"
+			},
+			"fields": {
+				"userName": "User Name (email)",
+				"displayName": "Display Name",
+				"active": "Active",
+				"groupName": "Group Name"
+			},
+			"userDialogDescription": "Provision a user record via SCIM.",
+			"groupDialogDescription": "Create a group that maps to a team.",
+			"userNameRequired": "User name is required.",
+			"groupNameRequired": "Group name is required.",
+			"userCreated": "User created.",
+			"userUpdated": "User updated.",
+			"userDeleted": "User deleted.",
+			"groupCreated": "Group created.",
+			"groupDeleted": "Group deleted.",
+			"saveFailed": "Failed to save.",
+			"deleteFailed": "Failed to delete.",
+			"confirmDeleteUser": "Delete user \"{{name}}\"?",
+			"confirmDeleteGroup": "Delete group \"{{name}}\"?",
+			"cancel": "Cancel",
+			"save": "Save",
+			"create": "Create"
+		},
 		"inference": "Inference",
 		"inferenceHelp": "Use proxy for LLM inference requests to model providers and for relay calls. A provider or relay with its own proxy settings keeps them.",
 		"comingSoon": "Coming soon",
@@ -656,7 +699,8 @@
 		"needSecurityAfter": "Once generated you will need to use this API key for all API calls to the biTokens admin APIs and UI.",
 		"inferenceAuthDisabled": "Authentication is currently <strong>disabled for inference API calls</strong>. You can make inference requests without authentication. Dashboard and admin API calls still require Basic auth with your admin credentials encoded in the standard <code>username:password</code> format with base64 encoding.",
 		"useBasicAuth": "Use Basic auth with your admin credentials when making API calls to biTokens. Encode your credentials in the standard <code>username:password</code> format with base64 encoding.",
-		"example": "Example:"
+		"example": "Example:",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Skills Repository",
@@ -1112,12 +1156,41 @@
 		"quickStartGuide": "Quick Start Guide",
 		"readMore": "Read More",
 		"items": {
-			"quickStart": ["HTTP Transport Setup", "Go Package Usage", "Docker Guide"],
-			"architecture": ["System Overview", "Request Flow", "Concurrency Model", "Design Decisions"],
-			"usageGuides": ["Providers Setup", "Key Management", "Error Handling", "Memory & Networking"],
-			"contributing": ["Contributing Guide", "Adding Providers", "Plugin Development", "Code Conventions"],
-			"integrationExamples": ["OpenAI Integration", "Anthropic Integration", "GenAI Integration", "Migration Guides"],
-			"benchmarks": ["5K RPS Test Results", "Performance Metrics", "Configuration Tuning", "Hardware Comparisons"]
+			"quickStart": [
+				"HTTP Transport Setup",
+				"Go Package Usage",
+				"Docker Guide"
+			],
+			"architecture": [
+				"System Overview",
+				"Request Flow",
+				"Concurrency Model",
+				"Design Decisions"
+			],
+			"usageGuides": [
+				"Providers Setup",
+				"Key Management",
+				"Error Handling",
+				"Memory & Networking"
+			],
+			"contributing": [
+				"Contributing Guide",
+				"Adding Providers",
+				"Plugin Development",
+				"Code Conventions"
+			],
+			"integrationExamples": [
+				"OpenAI Integration",
+				"Anthropic Integration",
+				"GenAI Integration",
+				"Migration Guides"
+			],
+			"benchmarks": [
+				"5K RPS Test Results",
+				"Performance Metrics",
+				"Configuration Tuning",
+				"Hardware Comparisons"
+			]
 		}
 	},
 	"warp": {
@@ -1834,5 +1907,20 @@
 		"accessTokenTtlInvalid": "Access token TTL must be at least 60 seconds.",
 		"allowTempTokenLabel": "Allow Temp Token Auth Links",
 		"allowTempTokenDescription": "When enabled, per-user MCP OAuth links and Claude Code sign-in links can include a short-lived scoped token, so someone without an active biTokens dashboard session can complete the flow. Keep disabled to require normal dashboard authentication."
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

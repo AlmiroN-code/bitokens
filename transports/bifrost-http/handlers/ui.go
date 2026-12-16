@@ -66,6 +66,11 @@ func NewUIHandler(uiContent fs.FS, shellRewriter ShellRewriter, basePath string)
 	return h
 }
 
+// SetShellRewriter attaches a shell rewriter after construction; nil clears it.
+func (h *UIHandler) SetShellRewriter(r ShellRewriter) {
+	h.shellRewriter = r
+}
+
 // RegisterRoutes registers the UI routes with the provided router.
 func (h *UIHandler) RegisterRoutes(router *router.Router, middlewares ...schemas.BifrostHTTPMiddleware) {
 	router.GET("/", lib.ChainMiddlewares(h.serveDashboard, middlewares...))

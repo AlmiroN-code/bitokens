@@ -656,7 +656,8 @@
 		"needSecurityAfter": "Una vez generado, necesitará utilizar esta clave de API para todas las llamadas de API a las API s de administración biTokens y UI.",
 		"inferenceAuthDisabled": "Authentication es actualmente<strong>deshabilitado para llamadas API de inferencia</strong>. Puedes hacer solicitudes de inferencia sin autenticación. Las llamadas de Dashboard y admin API todavía requieren una austeridad básica con tus credenciales de administración codificadas en el formato<code>username:password</code>estándar con codificación base64.",
 		"useBasicAuth": "Usa la austeridad básica con tus credenciales de administración al hacer llamadas API a biTokens. codificar tus credenciales en el formato<code>username:password</code>estándar con codificación base64.",
-		"example": "Ejemplo:"
+		"example": "Ejemplo:",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Repositorio de habilidades",
@@ -1112,11 +1113,35 @@
 		"quickStartGuide": "Guía de inicio rápido",
 		"readMore": "Leer más",
 		"items": {
-			"quickStart": ["Configuración del transporte HTTP", "Uso del paquete de Go", "Guía de Docker"],
-			"architecture": ["Visión general del sistema", "Flujo de solicitudes", "Modelo de concurrencia", "Decisiones de diseño"],
-			"usageGuides": ["Configuración de proveedores", "Administración de claves", "Manejo de errores", "Memoria y red"],
-			"contributing": ["Guía de contribución", "Cómo agregar proveedores", "Desarrollo de plugins", "Convenciones de código"],
-			"integrationExamples": ["Integración con OpenAI", "Integración con Anthropic", "Integración con GenAI", "Guías de migración"],
+			"quickStart": [
+				"Configuración del transporte HTTP",
+				"Uso del paquete de Go",
+				"Guía de Docker"
+			],
+			"architecture": [
+				"Visión general del sistema",
+				"Flujo de solicitudes",
+				"Modelo de concurrencia",
+				"Decisiones de diseño"
+			],
+			"usageGuides": [
+				"Configuración de proveedores",
+				"Administración de claves",
+				"Manejo de errores",
+				"Memoria y red"
+			],
+			"contributing": [
+				"Guía de contribución",
+				"Cómo agregar proveedores",
+				"Desarrollo de plugins",
+				"Convenciones de código"
+			],
+			"integrationExamples": [
+				"Integración con OpenAI",
+				"Integración con Anthropic",
+				"Integración con GenAI",
+				"Guías de migración"
+			],
 			"benchmarks": [
 				"Resultados de la prueba de 5K RPS",
 				"Métricas de rendimiento",
@@ -1839,5 +1864,20 @@
 		"accessTokenTtlInvalid": "El TTL del token de acceso debe ser de al menos 60 segundos.",
 		"allowTempTokenLabel": "Permitir enlaces de autenticación con token temporal",
 		"allowTempTokenDescription": "Cuando está habilitado, los enlaces de MCP OAuth por usuario y los enlaces de inicio de sesión de Claude Code pueden incluir un token de corta duración y alcance limitado, para que alguien sin una sesión activa en el panel de biTokens pueda completar el flujo. Manténgalo desactivado para exigir la autenticación normal del panel."
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

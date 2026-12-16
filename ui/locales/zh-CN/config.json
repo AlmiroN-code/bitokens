@@ -656,7 +656,8 @@
 		"needSecurityAfter": "生成后，你需要使用此 API 密钥调用 biTokens 管理 API 与 UI。",
 		"inferenceAuthDisabled": "推理 API 调用的身份验证当前为<strong>已禁用</strong>。你可以在不认证的情况下发起推理请求。仪表盘与管理 API 调用仍需使用标准 <code>username:password</code> 经 base64 编码的 Basic 认证。",
 		"useBasicAuth": "调用 biTokens API 时请使用管理员凭证的 Basic 认证。将凭证按标准 <code>username:password</code> 格式进行 base64 编码。",
-		"example": "示例："
+		"example": "示例：",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Skill 仓库",
@@ -1111,12 +1112,41 @@
 		"quickStartGuide": "快速入门指南",
 		"readMore": "阅读更多",
 		"items": {
-			"quickStart": ["HTTP Transport 设置", "Go 包使用", "Docker 指南"],
-			"architecture": ["系统概览", "请求流程", "并发模型", "设计决策"],
-			"usageGuides": ["提供商设置", "密钥管理", "错误处理", "内存与网络"],
-			"contributing": ["贡献指南", "添加提供商", "插件开发", "代码规范"],
-			"integrationExamples": ["OpenAI 集成", "Anthropic 集成", "GenAI 集成", "迁移指南"],
-			"benchmarks": ["5K RPS 测试结果", "性能指标", "配置调优", "硬件对比"]
+			"quickStart": [
+				"HTTP Transport 设置",
+				"Go 包使用",
+				"Docker 指南"
+			],
+			"architecture": [
+				"系统概览",
+				"请求流程",
+				"并发模型",
+				"设计决策"
+			],
+			"usageGuides": [
+				"提供商设置",
+				"密钥管理",
+				"错误处理",
+				"内存与网络"
+			],
+			"contributing": [
+				"贡献指南",
+				"添加提供商",
+				"插件开发",
+				"代码规范"
+			],
+			"integrationExamples": [
+				"OpenAI 集成",
+				"Anthropic 集成",
+				"GenAI 集成",
+				"迁移指南"
+			],
+			"benchmarks": [
+				"5K RPS 测试结果",
+				"性能指标",
+				"配置调优",
+				"硬件对比"
+			]
 		}
 	},
 	"warp": {
@@ -1829,5 +1859,20 @@
 		"accessTokenTtlInvalid": "访问令牌 TTL 至少为 60 秒。",
 		"allowTempTokenLabel": "允许临时令牌认证链接",
 		"allowTempTokenDescription": "启用后，用户的 MCP OAuth 链接和 Claude Code 登录链接可包含权限范围受限的短期令牌，让尚未登录 biTokens 仪表盘的用户也能完成认证流程。保持关闭则要求用户先通过常规仪表盘认证。"
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

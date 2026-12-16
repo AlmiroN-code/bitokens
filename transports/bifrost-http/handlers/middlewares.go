@@ -1835,6 +1835,10 @@ func (m *AuthMiddleware) UpdateAuthConfig(authConfig *configstore.AuthConfig) {
 	m.authConfig.Store(authConfig)
 }
 
+func (m *AuthMiddleware) AuthConfig() *configstore.AuthConfig {
+	return m.authConfig.Load()
+}
+
 // CheckBootstrapToken reports whether token matches the configured setup token.
 // It returns true (no token required) once an admin account already exists, so
 // this only ever gates the very first admin account. When no admin exists yet and
@@ -2100,6 +2104,9 @@ var apiSystemWhitelistedRoutes = []string{
 	"/api/sso/config",
 	"/api/sso/login",
 	"/api/sso/callback",
+	"/api/branding",
+	"/api/branding/logo",
+	"/api/branding/icon",
 	"/api/oauth/callback",
 	// Client ID Metadata Document
 	"/api/oauth/client-metadata.json",

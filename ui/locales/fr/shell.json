@@ -175,8 +175,35 @@
 		"relays": "Relayez des API non LLM avec une tarification par route"
 	},
 	"home": {
-		"unlockTitle": "Débloquez votre page d'accueil personnelle",
-		"unlockDescription": "Cette fonctionnalité fait partie de la licence entreprise biTokens. L'accueil montre à chaque utilisateur sa propre utilisation, ses clés, ses budgets et ses accès."
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "Menu de commandes",
@@ -561,7 +588,9 @@
 			"no_bifrost_mcp": {
 				"summary": "Warp n'est pas configuré sur ce déploiement.",
 				"cause": "Warp a besoin du biTokens MCP pour lire la configuration de ce déploiement, et il n'est pas chargé.",
-				"suggestions": ["Demandez à un administrateur de définir l'URL biTokens dans Paramètres client."]
+				"suggestions": [
+					"Demandez à un administrateur de définir l'URL biTokens dans Paramètres client."
+				]
 			},
 			"not_configured": {
 				"summary": "Warp n'est pas encore configuré.",

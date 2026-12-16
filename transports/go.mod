@@ -25,6 +25,8 @@ require (
 	github.com/maximhq/bifrost/plugins/modelcatalogresolver v1.1.22
 	github.com/maximhq/bifrost/plugins/otel v1.7.1
 	github.com/maximhq/bifrost/plugins/prompts v1.1.22
+	github.com/maximhq/bifrost/plugins/circuitbreaker v0.0.0
+	github.com/maximhq/bifrost/plugins/guardrails v0.0.0
 	github.com/maximhq/bifrost/plugins/routing v1.4.4
 	github.com/maximhq/bifrost/plugins/semanticcache v1.7.12
 	github.com/maximhq/bifrost/plugins/telemetry v1.9.12
@@ -244,3 +246,6 @@ require (
 )
 
 replace github.com/mark3labs/mcp-go => github.com/maximhq/mcp-go v0.0.0-20261201222051-03f9d89f8289
+replace github.com/maximhq/bifrost/plugins/circuitbreaker => ../plugins/circuitbreaker
+
+replace github.com/maximhq/bifrost/plugins/guardrails => ../plugins/guardrails

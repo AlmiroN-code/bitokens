@@ -175,8 +175,35 @@
 		"skillsSettings": "Configuración del marketplace de skills"
 	},
 	"home": {
-		"unlockTitle": "Desbloquea tu página de inicio personal",
-		"unlockDescription": "Esta función forma parte de la licencia empresarial de biTokens. Inicio muestra a cada usuario su propio uso, claves, presupuestos y acceso."
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "Menú de comandos",
@@ -561,12 +588,17 @@
 			"no_bifrost_mcp": {
 				"summary": "Warp no está configurado en este despliegue.",
 				"cause": "Warp necesita el biTokens MCP para leer la configuración de este despliegue, y no está cargado.",
-				"suggestions": ["Pide a un administrador que configure la URL de biTokens en Ajustes del cliente."]
+				"suggestions": [
+					"Pide a un administrador que configure la URL de biTokens en Ajustes del cliente."
+				]
 			},
 			"not_configured": {
 				"summary": "Warp aún no está configurado.",
 				"cause": "No hay proveedor ni modelo definidos, o Warp está desactivado en la configuración.",
-				"suggestions": ["Abre los ajustes de Warp y elige un proveedor y un modelo.", "Asegúrate de que Habilitar Warp esté activado."]
+				"suggestions": [
+					"Abre los ajustes de Warp y elige un proveedor y un modelo.",
+					"Asegúrate de que Habilitar Warp esté activado."
+				]
 			},
 			"max_iterations": {
 				"summary": "Warp no pudo llegar a una respuesta.",
@@ -612,7 +644,10 @@
 			"unknown": {
 				"summary": "Algo salió mal.",
 				"cause": "Warp devolvió un error sin un código reconocido.",
-				"suggestions": ["Vuelve a intentar la pregunta.", "Si sigue ocurriendo, infórmalo con los detalles de abajo."]
+				"suggestions": [
+					"Vuelve a intentar la pregunta.",
+					"Si sigue ocurriendo, infórmalo con los detalles de abajo."
+				]
 			},
 			"access_denied": {
 				"summary": "Tu cuenta no tiene acceso al modelo de Warp.",

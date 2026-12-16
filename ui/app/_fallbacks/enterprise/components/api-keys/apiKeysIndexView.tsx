@@ -1,101 +1,88 @@
+import VirtualKeysTable from "@/app/workspace/virtual-keys/views/virtualKeysTable";
+import FullPageLoader from "@/components/fullPageLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { useGetCoreConfigQuery } from "@/lib/store";
-import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { getExampleBaseUrl } from "@/lib/utils/port";
-import { Link } from "@tanstack/react-router";
-import { Copy, InfoIcon, KeyRound } from "lucide-react";
-import { useMemo } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import ContactUsView from "../views/contactUsView";
+import { useDebouncedValue } from "@/hooks/useDebounce";
+import { parseAsSafeString } from "@/lib/queryParamsParser";
+import { useGetVirtualKeysQuery } from "@/lib/store";
+import { VirtualKeySortBy } from "@/lib/types/governance";
+import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+
+const POLLING_INTERVAL = 5000;
+const PAGE_SIZE = 25;
 
 export default function APIKeysView() {
 	const { t } = useTranslation("config");
-	const { data: bifrostConfig, isLoading } = useGetCoreConfigQuery({ fromDB: true });
-	const isAuthConfigure = useMemo(() => {
-		return bifrostConfig?.auth_config?.is_enabled;
-	}, [bifrostConfig]);
+	const [urlState, setUrlState] = useQueryStates(
+		{
+			search: parseAsSafeString.withDefault(""),
+			offset: parseAsInteger.withDefault(0),
+			sort_by: parseAsString.withDefault(""),
+			order: parseAsString.withDefault(""),
+			selected_vk: parseAsString.withDefault(""),
+		},
+		{ history: "push" },
+	);
+	const debouncedSearch = useDebouncedValue(urlState.search, 300);
 
-	const curlExample = `# Base64 encode your username:password
-# Example: echo -n "username:password" | base64
-curl --location '${getExampleBaseUrl()}/v1/chat/completions'
---header 'Content-Type: application/json' 
---header 'Accept: application/json' 
---header 'Authorization: Basic <base64_encoded_username:password>' 
---data '{ 
-  "model": "openai/gpt-4", 
-  "messages": [ 
-    { 
-      "role": "user", 
-      "content": "explain big bang?" 
-    } 
-  ] 
-}'`;
+	const { data, isLoading } = useGetVirtualKeysQuery(
+		{
+			limit: PAGE_SIZE,
+			offset: urlState.offset,
+			search: debouncedSearch || undefined,
+			sort_by: (urlState.sort_by as VirtualKeySortBy) || undefined,
+			order: (urlState.order as "asc" | "desc") || undefined,
+		},
+		{ pollingInterval: POLLING_INTERVAL },
+	);
 
-	const { copy: copyToClipboard } = useCopyToClipboard();
+	const total = data?.total_count ?? 0;
+	useEffect(() => {
+		if (!data || urlState.offset < total) return;
+		setUrlState({ offset: total === 0 ? 0 : Math.floor((total - 1) / PAGE_SIZE) * PAGE_SIZE });
+	}, [total, urlState.offset, data, setUrlState]);
 
 	if (isLoading) {
-		return <div>{t("apiKeys.loading")}</div>;
+		return <FullPageLoader />;
 	}
-	if (!isAuthConfigure) {
-		return (
-			<Alert variant="default">
-				<InfoIcon className="text-muted h-4 w-4" />
-				<AlertDescription>
-					<p className="text-md text-muted-foreground">
-						{t("apiKeys.needSecurity")}{" "}
-						<Link to="/workspace/config/security" className="text-md text-primary underline">
-							{t("apiKeys.configureSecurity")}
-						</Link>
-						.<br />
-						<br />
-						{t("apiKeys.needSecurityAfter")}
-					</p>
-				</AlertDescription>
-			</Alert>
-		);
-	}
-
-	const codeTag = <code className="bg-muted rounded px-1 py-0.5 text-sm" />;
-	const isInferenceAuthDisabled = !(bifrostConfig?.client_config?.enforce_auth_on_inference ?? false);
 
 	return (
-		<div className="mx-auto w-full max-w-4xl space-y-4">
+		<div className="flex min-h-0 w-full flex-1 flex-col gap-3">
 			<Alert variant="default">
-				<InfoIcon className="text-muted h-4 w-4" />
-				<AlertDescription>
-					<p className="text-md text-muted-foreground">
-						{isInferenceAuthDisabled ? (
-							<Trans t={t} i18nKey="apiKeys.inferenceAuthDisabled" components={{ strong: <strong />, code: codeTag }} />
-						) : (
-							<Trans t={t} i18nKey="apiKeys.useBasicAuth" components={{ code: codeTag }} />
-						)}
-					</p>
-					{!isInferenceAuthDisabled && (
-						<>
-							<br />
-							<p className="text-md text-muted-foreground">
-								<strong>{t("apiKeys.example")}</strong>
-							</p>
-
-							<div className="relative mt-2 w-full min-w-0 overflow-x-auto">
-								<Button variant="ghost" size="sm" onClick={() => copyToClipboard(curlExample)} className="absolute top-2 right-2 z-10 h-8">
-									<Copy className="h-4 w-4" />
-								</Button>
-								<pre className="bg-muted min-w-max rounded p-3 pr-12 font-mono text-sm whitespace-pre">{curlExample}</pre>
-							</div>
-						</>
-					)}
-				</AlertDescription>
+				<AlertDescription className="text-sm text-muted-foreground">{t("apiKeys.governanceHint")}</AlertDescription>
 			</Alert>
-
-			<ContactUsView
-				className="mt-4 rounded-md border px-3 py-8"
-				icon={<KeyRound size={48} />}
-				title={t("enterprise.apiKeysTitle")}
-				description={t("enterprise.apiKeysDescription")}
-				readmeLink="https://docs.getbifrost.io/enterprise/api-keys"
-			/>
+			<div className="no-padding-parent flex min-h-0 flex-1 flex-col overflow-hidden">
+				<VirtualKeysTable
+					virtualKeys={data?.virtual_keys || []}
+					totalCount={total}
+					search={urlState.search}
+					debouncedSearch={debouncedSearch}
+					onSearchChange={(value) => setUrlState({ search: value || null, offset: 0 })}
+					customerFilter=""
+					onCustomerFilterChange={() => undefined}
+					teamFilter=""
+					onTeamFilterChange={() => undefined}
+					userFilter=""
+					onUserFilterChange={() => undefined}
+					metadataFilterKey=""
+					metadataFilterValue=""
+					onMetadataFilterChange={() => undefined}
+					offset={urlState.offset}
+					limit={PAGE_SIZE}
+					onOffsetChange={(offset) => setUrlState({ offset })}
+					sortBy={urlState.sort_by}
+					order={urlState.order}
+					onSortChange={(sortBy, order) => setUrlState({ sort_by: sortBy || null, order: order || null, offset: 0 })}
+					selectedVkId={urlState.selected_vk}
+					onSelectedVkChange={(id, options) =>
+						setUrlState({
+							selected_vk: id || null,
+							...(options?.offset !== undefined ? { offset: options.offset } : {}),
+						})
+					}
+				/>
+			</div>
 		</div>
 	);
 }

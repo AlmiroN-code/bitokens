@@ -656,7 +656,8 @@
 		"needSecurityAfter": "Nach der Generierung musst du diesen API-Schlüssel für alle API-Aufrufe an die biTokens-Admin-APIs und die UI verwenden.",
 		"inferenceAuthDisabled": "Die Authentifizierung ist derzeit <strong>für Inferenz-API-Aufrufe deaktiviert</strong>. Du kannst Inferenz-Anfragen ohne Authentifizierung durchführen. Dashboard- und Admin-API-Aufrufe erfordern weiterhin Basic-Auth mit deinen Admin-Zugangsdaten im Standardformat <code>username:password</code> mit Base64-Kodierung.",
 		"useBasicAuth": "Verwende Basic-Auth mit deinen Admin-Zugangsdaten für API-Aufrufe an biTokens. Kodiere deine Zugangsdaten im Standardformat <code>username:password</code> mit Base64-Kodierung.",
-		"example": "Beispiel:"
+		"example": "Beispiel:",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "Skills-Repository",
@@ -1863,5 +1864,20 @@
 		"accessTokenTtlInvalid": "Die TTL für das Zugriffstoken muss mindestens 60 Sekunden betragen.",
 		"allowTempTokenLabel": "Temporäre Token-Authentifizierungs-Links erlauben",
 		"allowTempTokenDescription": "Wenn aktiviert, können benutzerbezogene MCP-OAuth-Links und Claude-Code-Anmeldelinks ein kurzlebiges, berechtigungsbeschränktes Token enthalten, sodass jemand ohne aktive biTokens-Dashboard-Sitzung den Ablauf abschließen kann. Deaktiviert lassen, um die normale Dashboard-Authentifizierung zu verlangen."
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

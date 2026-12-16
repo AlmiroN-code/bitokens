@@ -656,7 +656,8 @@
 		"needSecurityAfter": "生成後、biTokens 管理 API と UI へのすべての呼び出しにこの API キーが必要です。",
 		"inferenceAuthDisabled": "推論 API 呼び出しの認証は現在<strong>無効</strong>です。認証なしで推論リクエストを送れます。ダッシュボードと管理 API は、標準の <code>username:password</code> を base64 した Basic 認証が引き続き必要です。",
 		"useBasicAuth": "biTokens への API 呼び出しでは管理者資格情報の Basic 認証を使います。<code>username:password</code> を base64 してください。",
-		"example": "例："
+		"example": "例：",
+		"governanceHint": "Access keys are biTokens virtual keys: create, revoke, set limits and models here and under Governance → Virtual Keys."
 	},
 	"skillsRepo": {
 		"title": "スキルリポジトリ",
@@ -1852,5 +1853,20 @@
 		"accessTokenTtlInvalid": "アクセストークン TTL は少なくとも 60 秒必要です。",
 		"allowTempTokenLabel": "一時トークン認証リンクを許可",
 		"allowTempTokenDescription": "有効時、ユーザーごとの MCP OAuth リンクと Claude Code のサインインリンクに短命スコープトークンを含め、biTokens ダッシュボード未ログインでもフロー完了できます。無効のままにすると通常のダッシュボード認証が必要です。"
+	},
+	"branding": {
+		"title": "Branding",
+		"description": "Replace the biTokens logo and icon with your own across the dashboard and login screen.",
+		"logo": "Logo",
+		"logoHelp": "Shown in the sidebar and on the login screen. PNG, JPEG, WebP or GIF, up to 2 MB. A horizontal image on a transparent background works best.",
+		"icon": "Icon",
+		"iconHelp": "Shown in the collapsed sidebar. A square image (e.g. 128×128), up to 2 MB.",
+		"upload": "Upload",
+		"reset": "Reset branding",
+		"saved": "Branding saved",
+		"resetDone": "Branding reset to defaults",
+		"active": "Custom branding is active",
+		"defaults": "Using the default logo and icon",
+		"updatedAt": "Updated: {{date}}"
 	}
 }

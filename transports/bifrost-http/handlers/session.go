@@ -21,6 +21,7 @@ import (
 type SessionHandler struct {
 	configStore   configstore.ConfigStore
 	wsTicketStore *WSTicketStore
+	audit         *AuditHandler
 	// setupLock is the OSS setup-lock gate (see AuthMiddleware.SetupLockMiddleware). Nil
 	// when the gate is not installed (enterprise, or no config store), in which case
 	// is-auth-enabled never reports setup_required.
@@ -39,6 +40,10 @@ func NewSessionHandler(configStore configstore.ConfigStore, wsTicketStore *WSTic
 // reports setup_required / setup_token_configured and ws-ticket issues setup-token tickets.
 func (h *SessionHandler) SetSetupLock(m *AuthMiddleware) {
 	h.setupLock = m
+}
+
+func (h *SessionHandler) SetAuditHandler(a *AuditHandler) {
+	h.audit = a
 }
 
 // setSessionTokenCookie writes (or, with an empty value in the past, expires) the HttpOnly
@@ -218,15 +223,18 @@ func (h *SessionHandler) login(ctx *fasthttp.RequestCtx) {
 
 	// Verify credentials
 	if payload.Username != authConfig.AdminUserName.GetValue() {
+		h.auditLogin(ctx, "failed", payload.Username)
 		SendError(ctx, fasthttp.StatusUnauthorized, "Invalid username or password")
 		return
 	}
 	compare, err := encrypt.CompareHash(authConfig.AdminPassword.GetValue(), payload.Password)
 	if err != nil {
+		h.auditLogin(ctx, "failed", payload.Username)
 		SendError(ctx, fasthttp.StatusUnauthorized, "Unauthorized")
 		return
 	}
 	if !compare {
+		h.auditLogin(ctx, "failed", payload.Username)
 		SendError(ctx, fasthttp.StatusUnauthorized, "Invalid username or password")
 		return
 	}
@@ -247,9 +255,30 @@ func (h *SessionHandler) login(ctx *fasthttp.RequestCtx) {
 
 	setSessionTokenCookie(ctx, token, time.Now().Add(time.Hour*24*30))
 
+	h.auditLogin(ctx, "success", payload.Username)
 	SendJSON(ctx, map[string]any{
 		"message": "Login successful",
 	})
+}
+
+func (h *SessionHandler) auditLogin(ctx *fasthttp.RequestCtx, status, username string) {
+	if h.audit == nil {
+		return
+	}
+	entry := &tables.TableAuditLog{
+		Timestamp:    time.Now().UTC(),
+		Actor:        username,
+		ActorType:    "user",
+		Action:       "session.login",
+		ResourceType: "session",
+		Status:       status,
+		Method:       fasthttp.MethodPost,
+		Path:         "/api/session/login",
+		StatusCode:   ctx.Response.StatusCode(),
+		IP:           string(ctx.RemoteIP()),
+		UserAgent:    string(ctx.Request.Header.UserAgent()),
+	}
+	h.audit.RecordEntry(entry)
 }
 
 // logout handles POST /api/session/logout - Logout a user
@@ -275,6 +304,7 @@ func (h *SessionHandler) logout(ctx *fasthttp.RequestCtx) {
 	setSetupSessionCookie(ctx, "", time.Now().Add(-time.Hour))
 
 	// delete session from database if token exists
+	dropped := false
 	if token != "" {
 		err := h.configStore.DeleteSession(ctx, token)
 		if err != nil && !errors.Is(err, configstore.ErrNotFound) {
@@ -282,8 +312,12 @@ func (h *SessionHandler) logout(ctx *fasthttp.RequestCtx) {
 			SendError(ctx, fasthttp.StatusInternalServerError, "Failed to invalidate session. Please try again.")
 			return
 		}
+		dropped = err == nil
 	}
 
+	if h.audit != nil && dropped {
+		h.audit.RecordEvent(ctx, "session.logout", "session", "", "", "success", nil)
+	}
 	SendJSON(ctx, map[string]any{
 		"message": "Logout successful",
 	})

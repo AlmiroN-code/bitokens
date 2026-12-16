@@ -175,8 +175,35 @@
 		"skillsSettings": "技能市場配置"
 	},
 	"home": {
-		"unlockTitle": "解鎖你的個人主頁",
-		"unlockDescription": "此功能屬於 biTokens 企業版許可證。主頁會向每位使用者展示自己的用量、金鑰、預算和存取權限。"
+		"title": "Home",
+		"subtitle": "Traffic, spend and keys overview",
+		"refresh": "Refresh",
+		"range": {
+			"24h": "24 hours",
+			"7d": "7 days",
+			"30d": "30 days"
+		},
+		"stats": {
+			"requests": "Requests",
+			"requestsSub": "{{count}} user-facing requests",
+			"successRate": "Success rate",
+			"errorsSub": "{{count}} errors",
+			"tokens": "Tokens",
+			"tokensSub": "input {{in}} · output {{out}}",
+			"cost": "Spend",
+			"latencySub": "avg latency {{ms}} ms"
+		},
+		"trafficTitle": "Traffic",
+		"noTraffic": "No data for the selected period",
+		"success": "Success",
+		"errors": "Errors",
+		"keysTitle": "Virtual keys",
+		"keysHint": "Keys used to access the API",
+		"openVirtualKeys": "Virtual keys",
+		"openLogs": "Request logs",
+		"topModelsTitle": "Top models",
+		"noModels": "No model usage",
+		"errBadge": "{{count}} err"
 	},
 	"commandPalette": {
 		"title": "命令選單",
@@ -561,7 +588,9 @@
 			"no_bifrost_mcp": {
 				"summary": "此部署尚未設定 Warp。",
 				"cause": "Warp 需要 biTokens MCP 才能讀取此部署的設定，但它尚未載入。",
-				"suggestions": ["請管理員在用戶端設定中設定 biTokens URL。"]
+				"suggestions": [
+					"請管理員在用戶端設定中設定 biTokens URL。"
+				]
 			},
 			"not_configured": {
 				"summary": "Warp 尚未設定。",
