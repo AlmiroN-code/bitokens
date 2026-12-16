@@ -632,6 +632,8 @@ var configstoreMigrationSteps = []migrationStep{
 	{IDs: []string{"add_guardrail_tables"}, run: migrationAddGuardrailTables},
 	{IDs: []string{"add_governance_user_active"}, run: migrationAddGovernanceUserActive},
 	{IDs: []string{"add_key_health_table"}, run: migrationAddKeyHealthTable},
+	{IDs: []string{"add_key_override_columns"}, run: migrationAddKeyOverrideColumns},
+	{IDs: []string{"add_billing_tables"}, run: migrationAddBillingTables},
 }
 
 // warpLogEmbeddingColumns are the semantic-search configuration columns added
@@ -18422,6 +18424,50 @@ func migrationAddKeyHealthTable(ctx context.Context, db *gorm.DB, logger schemas
 		},
 		Rollback: func(tx *gorm.DB) error {
 			return nil
+		},
+	})
+}
+
+func migrationAddKeyOverrideColumns(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_key_override_columns"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableKey{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return nil
+		},
+	})
+}
+
+func migrationAddBillingTables(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_billing_tables"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			if err := tx.WithContext(ctx).AutoMigrate(
+				&tables.TableRedemption{},
+				&tables.TableTopUp{},
+				&tables.TableSubscriptionPlan{},
+				&tables.TableSubscriptionOrder{},
+			); err != nil {
+				return err
+			}
+			// Customer.Balance columns (added to the existing governance_customers table).
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableCustomer{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(
+				&tables.TableRedemption{},
+				&tables.TableTopUp{},
+				&tables.TableSubscriptionPlan{},
+				&tables.TableSubscriptionOrder{},
+			)
 		},
 	})
 }

@@ -42,6 +42,7 @@
 		"teams": "Teams",
 		"businessUnits": "Business Units",
 		"customers": "Customers",
+		"billing": "Billing",
 		"userProvisioning": "User Provisioning",
 		"rolesPermissions": "Roles & Permissions",
 		"accessProfiles": "Access Profiles",

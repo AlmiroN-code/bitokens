@@ -998,6 +998,9 @@ export const modelProviderKeySchema = z
 			.pipe(
 				z.number().min(0, msg("validation.weightMustBeEqualToOrGreaterThan0")).max(1, msg("validation.weightMustBeEqualToOrLessThan1")),
 			),
+		priority: z.number().int().optional(),
+		header_override: z.record(z.string(), z.union([z.string(), secretVarSchema])).optional(),
+		param_override: z.record(z.string(), z.unknown()).optional(),
 		aliases: z
 			.record(z.string(), aliasConfigSchema)
 			.optional()

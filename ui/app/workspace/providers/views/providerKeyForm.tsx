@@ -89,6 +89,15 @@ export default function ProviderKeyForm({ provider, keyId, onCancel, onSave }: P
 		// The utility strips the UI-only _auth_type discriminators and says what the chosen
 		// method clears, since the update API keeps every field the payload omits.
 		const payload = applyAuthMethod(value.key, isEditing) as typeof value.key;
+		// header_override values are SecretVar on the wire; the form edits them as plain
+		// strings, so wrap any string value. Already-SecretVar values pass through.
+		if (payload.header_override) {
+			const normalized: Record<string, { value: string; ref: string }> = {};
+			for (const [name, v] of Object.entries(payload.header_override)) {
+				normalized[name] = typeof v === "string" ? { value: v, ref: "" } : (v as { value: string; ref: string });
+			}
+			payload.header_override = normalized as typeof payload.header_override;
+		}
 		const mutation = isEditing
 			? updateProviderKey({
 					provider: provider.name,

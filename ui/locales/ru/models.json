@@ -639,6 +639,11 @@
 			},
 			"productionKeyPlaceholder": "Production Key",
 			"weightHelp": "Определяет распределение трафика между ключами. Больший вес — больше запросов. Не используется при адаптивной балансировке — тогда выбор ключа основан на текущей производительности.",
+			"priorityHelp": "Ключи с большим приоритетом всегда пробуются раньше ключей с меньшим приоритетом. Вес применяется только внутри одного уровня приоритета. 0 — уровень по умолчанию.",
+			"headerOverride": "Переопределение заголовков",
+			"headerOverrideHelp": "Заголовки запроса для этого ключа в виде JSON-объекта. Переопределяют заголовки провайдера только для этого ключа.",
+			"paramOverride": "Переопределение параметров",
+			"paramOverrideHelp": "Параметры тела запроса для этого ключа в виде JSON-объекта, добавляются в chat/responses запросы только для этого ключа.",
 			"copilotApiToken": "Copilot API Token",
 			"copilotTokenHelp": "Требуется Network Config > Base URL, равный хосту, для которого выдан токен: Copilot-токен его не несёт. Также истекает примерно через 30 минут, а biTokens не может обновить токен, который не выпускал, поэтому для длительной работы предпочтите GitHub App ниже.",
 			"copilotTokenPlaceholder": "Copilot API token или оставьте пустым для GitHub App",
@@ -852,7 +857,8 @@
 			"copilotTokenLabel": "Токен GitHub или API-токен Copilot",
 			"copilotTokenDescription": "Персональный токен доступа с тонкими настройками разрешений (<code>github_pat_…</code>) и разрешением <strong>Copilot Requests</strong>. В вашей организации должна быть включена политика <strong>Copilot CLI</strong>.",
 			"copilotTokenInputPlaceholder": "Токен github_pat_… или ghu_… либо API-токен Copilot",
-			"copilotSignInHint": "Или войдите через GitHub, чтобы добавить токен."
+			"copilotSignInHint": "Или войдите через GitHub, чтобы добавить токен.",
+			"priority": "Приоритет"
 		},
 		"proxyHttp": "HTTP",
 		"proxySocks5": "SOCKS5",

@@ -33,6 +33,17 @@ type TableKey struct {
 	// Unified aliases
 	AliasesJSON *string `gorm:"type:text" json:"-"` // JSON serialized schemas.KeyAliases
 
+	// Per-key request overrides (New API-style channel overrides)
+	Priority           int      `gorm:"default:0" json:"priority,omitempty"`               // Higher priority keys preferred; weight applies within a tier
+	HeaderOverrideJSON *string  `gorm:"type:text" json:"-"`                                // JSON serialized map[string]schemas.SecretVar
+	ParamOverrideJSON  *string  `gorm:"type:text" json:"-"`                                // JSON serialized map[string]interface{}
+	Balance            *float64 `gorm:"type:numeric" json:"balance,omitempty"`             // Manually tracked channel balance
+	BalanceUpdatedAt   *time.Time `json:"balance_updated_at,omitempty"`
+
+	// Decoded forms (not persisted directly)
+	HeaderOverride map[string]schemas.SecretVar `gorm:"-" json:"header_override,omitempty"`
+	ParamOverride  map[string]interface{}       `gorm:"-" json:"param_override,omitempty"`
+
 	// Azure config fields (embedded instead of separate table for simplicity)
 	AzureEndpoint     *schemas.SecretVar `gorm:"type:text" json:"azure_endpoint,omitempty"`
 	AzureClientID     *schemas.SecretVar `gorm:"type:text" json:"azure_client_id,omitempty"`
@@ -547,6 +558,28 @@ func (k *TableKey) BeforeSave(tx *gorm.DB) error {
 		k.AliasesJSON = nil
 	}
 
+	if len(k.HeaderOverride) > 0 {
+		data, err := sonic.Marshal(k.HeaderOverride)
+		if err != nil {
+			return err
+		}
+		s := string(data)
+		k.HeaderOverrideJSON = &s
+	} else {
+		k.HeaderOverrideJSON = nil
+	}
+
+	if len(k.ParamOverride) > 0 {
+		data, err := sonic.Marshal(k.ParamOverride)
+		if err != nil {
+			return err
+		}
+		s := string(data)
+		k.ParamOverrideJSON = &s
+	} else {
+		k.ParamOverrideJSON = nil
+	}
+
 	if k.VLLMKeyConfig != nil {
 		if k.VLLMKeyConfig.URL.IsSet() {
 			u := k.VLLMKeyConfig.URL // Value-copy to prevent shared pointer mutation
@@ -820,6 +853,13 @@ func (k *TableKey) BeforeSave(tx *gorm.DB) error {
 		if err := encryptString(k.AliasesJSON); err != nil {
 			return fmt.Errorf("failed to encrypt aliases: %w", err)
 		}
+		// Per-key overrides (header values may be secrets)
+		if err := encryptString(k.HeaderOverrideJSON); err != nil {
+			return fmt.Errorf("failed to encrypt header override: %w", err)
+		}
+		if err := encryptString(k.ParamOverrideJSON); err != nil {
+			return fmt.Errorf("failed to encrypt param override: %w", err)
+		}
 		// VLLM
 		if err := encryptSecretVarPtr(&k.VLLMUrl); err != nil {
 			return fmt.Errorf("failed to encrypt vllm url: %w", err)
@@ -1002,6 +1042,13 @@ func (k *TableKey) AfterFind(tx *gorm.DB) error {
 		// Aliases
 		if err := decryptString(k.AliasesJSON); err != nil {
 			return fmt.Errorf("failed to decrypt aliases: %w", err)
+		}
+		// Per-key overrides
+		if err := decryptString(k.HeaderOverrideJSON); err != nil {
+			return fmt.Errorf("failed to decrypt header override: %w", err)
+		}
+		if err := decryptString(k.ParamOverrideJSON); err != nil {
+			return fmt.Errorf("failed to decrypt param override: %w", err)
 		}
 		// VLLM
 		if err := decryptSecretVarPtr(&k.VLLMUrl); err != nil {
@@ -1235,6 +1282,25 @@ func (k *TableKey) AfterFind(tx *gorm.DB) error {
 		k.Aliases = aliases
 	} else {
 		k.Aliases = nil
+	}
+	// Reconstruct per-key overrides
+	if k.HeaderOverrideJSON != nil && *k.HeaderOverrideJSON != "" {
+		var ho map[string]schemas.SecretVar
+		if err := sonic.Unmarshal([]byte(*k.HeaderOverrideJSON), &ho); err != nil {
+			return err
+		}
+		k.HeaderOverride = ho
+	} else {
+		k.HeaderOverride = nil
+	}
+	if k.ParamOverrideJSON != nil && *k.ParamOverrideJSON != "" {
+		var po map[string]interface{}
+		if err := sonic.Unmarshal([]byte(*k.ParamOverrideJSON), &po); err != nil {
+			return err
+		}
+		k.ParamOverride = po
+	} else {
+		k.ParamOverride = nil
 	}
 	// Reconstruct VLLM config if fields are present
 	if k.VLLMUrl != nil || (k.VLLMModelName != nil && *k.VLLMModelName != "") {

@@ -52,6 +52,7 @@ import {
 	UserRoundCheck,
 	Users,
 	Wallet,
+	ReceiptText,
 	WalletCards,
 	Waypoints,
 	Webhook,
@@ -525,6 +526,13 @@ export function useNavItems(): NavItem[] {
 						title: t("nav.customers"),
 						url: "/workspace/governance/customers",
 						icon: WalletCards,
+						hasAccess: hasCustomersAccess,
+					},
+					{
+						id: "governance.billing",
+						title: t("nav.billing"),
+						url: "/workspace/governance/billing",
+						icon: ReceiptText,
 						hasAccess: hasCustomersAccess,
 					},
 					{

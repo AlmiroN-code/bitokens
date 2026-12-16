@@ -79,6 +79,8 @@ export interface Customer {
 	teams?: Team[];
 	budgets?: Budget[];
 	rate_limit?: RateLimit;
+	balance?: number;
+	balance_updated_at?: string;
 }
 
 export interface DBKey {

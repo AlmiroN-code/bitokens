@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TagInput } from "@/components/ui/tagInput";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRedacted } from "@/lib/utils/validation";
 import { Info } from "lucide-react";
@@ -200,6 +201,52 @@ function VPCEndpointsFormField({
 				</AccordionContent>
 			</AccordionItem>
 		</Accordion>
+	);
+}
+
+// JSON-object editor for per-key header/param overrides. Keeps the raw text in
+// local state so partially-typed JSON doesn't clobber the form value, and only
+// commits a parsed object when the text is valid JSON.
+function JsonMapField({
+	value,
+	onChange,
+	placeholder,
+}: {
+	value: Record<string, unknown> | undefined;
+	onChange: (v: Record<string, unknown> | undefined) => void;
+	placeholder?: string;
+}) {
+	const [text, setText] = useState(() => (value && Object.keys(value).length > 0 ? JSON.stringify(value, null, 2) : ""));
+	const [error, setError] = useState<string | null>(null);
+	return (
+		<div className="space-y-1">
+			<Textarea
+				className="font-mono text-xs"
+				placeholder={placeholder}
+				value={text}
+				onChange={(e) => {
+					const next = e.target.value;
+					setText(next);
+					if (next.trim() === "") {
+						setError(null);
+						onChange(undefined);
+						return;
+					}
+					try {
+						const parsed = JSON.parse(next);
+						if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+							setError("Must be a JSON object");
+							return;
+						}
+						setError(null);
+						onChange(parsed as Record<string, unknown>);
+					} catch {
+						setError("Invalid JSON");
+					}
+				}}
+			/>
+			{error && <p className="text-destructive text-xs">{error}</p>}
+		</div>
 	);
 }
 
@@ -474,6 +521,105 @@ export function ApiKeyFormFragment({ control, providerName, baseProviderType, fo
 									name={field.name}
 									ref={field.ref}
 									type="text"
+								/>
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<FormField
+					control={control}
+					name={`key.priority`}
+					render={({ field }) => (
+						<FormItem>
+							<div className="flex items-center gap-2">
+								<FormLabel>{t("providers.keys.priority")}</FormLabel>
+								<TooltipProvider>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<span>
+												<Info className="text-muted-foreground h-3 w-3" />
+											</span>
+										</TooltipTrigger>
+										<TooltipContent className="max-w-sm">
+											<p>{t("providers.keys.priorityHelp")}</p>
+										</TooltipContent>
+									</Tooltip>
+								</TooltipProvider>
+							</div>
+							<FormControl>
+								<Input
+									placeholder="0"
+									className="w-[260px]"
+									value={field.value === undefined || field.value === null ? "" : String(field.value)}
+									onChange={(e) => {
+										field.onChange(e.target.value === "" ? 0 : Number(e.target.value));
+									}}
+									name={field.name}
+									ref={field.ref}
+									type="number"
+								/>
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<FormField
+					control={control}
+					name={`key.header_override`}
+					render={({ field }) => (
+						<FormItem className="w-full">
+							<div className="flex items-center gap-2">
+								<FormLabel>{t("providers.keys.headerOverride")}</FormLabel>
+								<TooltipProvider>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<span>
+												<Info className="text-muted-foreground h-3 w-3" />
+											</span>
+										</TooltipTrigger>
+										<TooltipContent className="max-w-sm">
+											<p>{t("providers.keys.headerOverrideHelp")}</p>
+										</TooltipContent>
+									</Tooltip>
+								</TooltipProvider>
+							</div>
+							<FormControl>
+								<JsonMapField
+									value={field.value}
+									onChange={field.onChange}
+									placeholder='{"X-Custom-Header": "value"}'
+								/>
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<FormField
+					control={control}
+					name={`key.param_override`}
+					render={({ field }) => (
+						<FormItem className="w-full">
+							<div className="flex items-center gap-2">
+								<FormLabel>{t("providers.keys.paramOverride")}</FormLabel>
+								<TooltipProvider>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<span>
+												<Info className="text-muted-foreground h-3 w-3" />
+											</span>
+										</TooltipTrigger>
+										<TooltipContent className="max-w-sm">
+											<p>{t("providers.keys.paramOverrideHelp")}</p>
+										</TooltipContent>
+									</Tooltip>
+								</TooltipProvider>
+							</div>
+							<FormControl>
+								<JsonMapField
+									value={field.value}
+									onChange={field.onChange}
+									placeholder='{"temperature": 0.2}'
 								/>
 							</FormControl>
 							<FormMessage />

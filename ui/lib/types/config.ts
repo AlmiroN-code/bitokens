@@ -449,6 +449,11 @@ export interface ModelProviderKey {
 	models?: string[];
 	blacklisted_models?: string[];
 	weight: number;
+	priority?: number;
+	header_override?: Record<string, SecretVar>;
+	param_override?: Record<string, unknown>;
+	balance?: number;
+	balance_updated_at?: string;
 	enabled?: boolean;
 	use_for_batch_api?: boolean;
 	use_anthropic_endpoints?: boolean;

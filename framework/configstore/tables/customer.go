@@ -32,6 +32,11 @@ type TableCustomer struct {
 
 	CalendarAligned bool `gorm:"default:false" json:"calendar_aligned"`
 
+	// Balance is a manually tracked account balance (top-ups, redemptions,
+	// subscription grants). Not wired into budget enforcement yet.
+	Balance          float64    `gorm:"type:numeric;default:0" json:"balance"`
+	BalanceUpdatedAt *time.Time `json:"balance_updated_at,omitempty"`
+
 	// AccessProfile is a config-file-only field naming the enterprise access profile the customer holds
 	// in place of budgets and a rate limit of its own. Not persisted: the enterprise build attaches the
 	// profile when this entry is written from config.json (see Config.GovernanceFileSync). Part of the

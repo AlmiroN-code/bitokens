@@ -637,6 +637,9 @@ func decodeKeyUpdate(body []byte, oldRawKey schemas.Key) (schemas.Key, error) {
 		"models":                    func() { updateKey.Models = oldRawKey.Models },
 		"blacklisted_models":        func() { updateKey.BlacklistedModels = oldRawKey.BlacklistedModels },
 		"weight":                    func() { updateKey.Weight = oldRawKey.Weight },
+		"priority":                  func() { updateKey.Priority = oldRawKey.Priority },
+		"header_override":           func() { updateKey.HeaderOverride = oldRawKey.HeaderOverride },
+		"param_override":            func() { updateKey.ParamOverride = oldRawKey.ParamOverride },
 		"aliases":                   func() { updateKey.Aliases = oldRawKey.Aliases },
 		"azure_key_config":          func() { updateKey.AzureKeyConfig = oldRawKey.AzureKeyConfig },
 		"vertex_key_config":         func() { updateKey.VertexKeyConfig = oldRawKey.VertexKeyConfig },
@@ -982,6 +985,19 @@ func (h *ProviderHandler) mergeUpdatedKey(oldRawKey, updateKey schemas.Key) (sch
 
 	mergedKey.ConfigHash = oldRawKey.ConfigHash
 	mergedKey.Status = oldRawKey.Status
+
+	// Header override values are SecretVars and may come back masked; restore the
+	// stored secret for any masked placeholder so it is never persisted verbatim.
+	for name, value := range mergedKey.HeaderOverride {
+		if !value.IsMaskedPlaceholder() {
+			continue
+		}
+		stored, ok := oldRawKey.HeaderOverride[name]
+		if !ok || !stored.IsSet() {
+			return schemas.Key{}, fmt.Errorf("masked preview cannot be used for header_override.%s without a stored value", name)
+		}
+		mergedKey.HeaderOverride[name] = stored
+	}
 
 	// An update that omits name must not clear it: schemas.Key.Name is a plain
 	// string, so an omitted field and an explicit "" are indistinguishable here.

@@ -300,6 +300,7 @@ type BifrostHTTPServer struct {
 	ShellRewriter handlers.ShellRewriter
 
 	brandingHandler *handlers.BrandingHandler
+	billingHandler  *handlers.BillingHandler
 	auditHandler    *handlers.AuditHandler
 
 	// unsubscribeCaptureDeletes releases the log-delete subscription that
@@ -3380,6 +3381,8 @@ func (s *BifrostHTTPServer) RegisterAPIRoutes(ctx context.Context, callbacks Ser
 		s.brandingHandler.SetAuditHandler(s.auditHandler)
 	}
 	s.brandingHandler.RegisterRoutes(s.Router, middlewares...)
+	s.billingHandler = handlers.NewBillingHandler(s.Config.ConfigStore)
+	s.billingHandler.RegisterRoutes(s.Router, middlewares...)
 	if s.auditHandler != nil {
 		s.auditHandler.RegisterRoutes(s.Router, middlewares...)
 	}
@@ -3909,6 +3912,17 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	if s.Config.KeyHealthTracker == nil {
 		s.Config.KeyHealthTracker = keyhealth.NewTracker(s.Config.ConfigStore, logger)
 	}
+	s.Config.KeyHealthTracker.SetKeyDisabler(func(provider, keyID string) error {
+		key, err := s.Config.GetProviderKeyRaw(schemas.ModelProvider(provider), keyID)
+		if err != nil {
+			return err
+		}
+		if key.Enabled != nil && !*key.Enabled {
+			return nil
+		}
+		key.Enabled = bifrost.Ptr(false)
+		return s.Config.UpdateProviderKey(context.Background(), schemas.ModelProvider(provider), keyID, *key)
+	})
 	s.Client, err = bifrost.Init(ctx, schemas.BifrostConfig{
 		Account:            account,
 		InitialPoolSize:    s.Config.ClientConfig.InitialPoolSize,

@@ -143,6 +143,10 @@ type Key struct {
 	Models                 WhiteList               `json:"models"`                              // List of models this key can access
 	BlacklistedModels      BlackList               `json:"blacklisted_models"`                  // List of models this key cannot access
 	Weight                 float64                 `json:"weight"`                              // Weight for load balancing between multiple keys
+	Priority               int                     `json:"priority,omitempty"`                  // Higher priority keys are preferred; weight applies within a priority tier
+	HeaderOverride         map[string]SecretVar    `json:"header_override,omitempty"`           // Per-key request headers; override provider-level ExtraHeaders for this key
+	ParamOverride          map[string]interface{}  `json:"param_override,omitempty"`            // Per-key request body params merged into chat/responses ExtraParams
+	Balance                *float64                `json:"balance,omitempty"`                   // Manually tracked channel balance
 	Aliases                KeyAliases              `json:"aliases,omitempty"`                   // Mapping of model identifiers to inference profiles
 	AzureKeyConfig         *AzureKeyConfig         `json:"azure_key_config,omitempty"`          // Azure-specific key configuration
 	VertexKeyConfig        *VertexKeyConfig        `json:"vertex_key_config,omitempty"`         // Vertex-specific key configuration

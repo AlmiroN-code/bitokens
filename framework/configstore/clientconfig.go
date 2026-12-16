@@ -944,6 +944,17 @@ func (p *ProviderConfig) Redacted() *ProviderConfig {
 			redactedConfig.Keys[i].UseOpenAIEndpoints = new(false)
 		}
 		redactedConfig.Keys[i].ServiceTier = key.ServiceTier
+		redactedConfig.Keys[i].Priority = key.Priority
+		redactedConfig.Keys[i].Balance = key.Balance
+		if len(key.HeaderOverride) > 0 {
+			redactedConfig.Keys[i].HeaderOverride = make(map[string]schemas.SecretVar, len(key.HeaderOverride))
+			for name, v := range key.HeaderOverride {
+				redactedConfig.Keys[i].HeaderOverride[name] = *v.Redacted()
+			}
+		}
+		if len(key.ParamOverride) > 0 {
+			redactedConfig.Keys[i].ParamOverride = key.ParamOverride
+		}
 
 		// Add model discovery status and error
 		redactedConfig.Keys[i].Status = key.Status

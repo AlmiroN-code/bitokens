@@ -7202,7 +7202,32 @@ func (bifrost *Bifrost) pickFromRotatingPool(ctx *schemas.BifrostContext, pool [
 			delete(usedKeyIDs, id)
 		}
 	}
+	// Priority tiers: only the highest-priority keys are eligible this round; weight
+	// then decides within that tier. Lower-priority keys are used only once every
+	// higher-priority key has been exhausted (dead or used) and the sets above reset.
+	available = highestPriorityTier(available)
 	return bifrost.keySelector(ctx, available, provider, model)
+}
+
+// highestPriorityTier returns only the keys carrying the maximum Priority value.
+// An empty slice is returned unchanged.
+func highestPriorityTier(keys []schemas.Key) []schemas.Key {
+	if len(keys) < 2 {
+		return keys
+	}
+	maxPriority := keys[0].Priority
+	for _, k := range keys[1:] {
+		if k.Priority > maxPriority {
+			maxPriority = k.Priority
+		}
+	}
+	tier := make([]schemas.Key, 0, len(keys))
+	for _, k := range keys {
+		if k.Priority == maxPriority {
+			tier = append(tier, k)
+		}
+	}
+	return tier
 }
 
 // executeRequestWithRetries is a generic function that handles common request processing logic.
@@ -8621,6 +8646,16 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 		}
 
 		originalModelRequested := model
+		// Snapshot the caller's ExtraParams maps once so per-key param overrides can be
+		// re-applied fresh on every retry attempt without accumulating across attempts
+		// (req is reused by the retry loop and pooled afterwards).
+		var originalChatExtraParams, originalResponsesExtraParams map[string]interface{}
+		if req.ChatRequest != nil && req.ChatRequest.Params != nil {
+			originalChatExtraParams = req.ChatRequest.Params.ExtraParams
+		}
+		if req.ResponsesRequest != nil && req.ResponsesRequest.Params != nil {
+			originalResponsesExtraParams = req.ResponsesRequest.Params.ExtraParams
+		}
 		// resolvedModel is set inside the handler closures below on every attempt so that each
 		// key's own alias mapping is applied. The outer var holds the LAST attempt's value and is
 		// read single-threaded by the worker after retries finish (e.g. the error-fallback at
@@ -8683,6 +8718,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 					req.Context.SetValue(schemas.BifrostContextKeyResolvedAlias, nil)
 				}
 				req.SetModel(resolvedModel)
+				applyKeyOverrides(req.Context, k, &req.BifrostRequest, originalChatExtraParams, originalResponsesExtraParams)
 				// An earlier attempt with injected tools may have switched passthrough off;
 				// this attempt decides afresh from the caller's settings.
 				restoreAnthropicPassthroughAfterInjectedTools(req.Context)
@@ -8830,6 +8866,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 					req.Context.SetValue(schemas.BifrostContextKeyResolvedAlias, nil)
 				}
 				req.SetModel(resolvedModel)
+				applyKeyOverrides(req.Context, k, &req.BifrostRequest, originalChatExtraParams, originalResponsesExtraParams)
 				// An earlier attempt with injected tools may have switched passthrough off;
 				// this attempt decides afresh from the caller's settings.
 				restoreAnthropicPassthroughAfterInjectedTools(req.Context)
@@ -11709,6 +11746,41 @@ func pinKeys(ctx *schemas.BifrostContext, keys []schemas.Key, providerKey schema
 		}
 	}
 	return keys, nil
+}
+
+// applyKeyOverrides installs this key's per-key request overrides for one attempt.
+// Header overrides are written to BifrostContextKeyExtraHeaders (consumed by every
+// provider's SetExtraHeaders), replacing any prior attempt's set so a rotated key's
+// headers never leak. Param overrides are merged into the chat/responses ExtraParams
+// on a copy, leaving the caller's request untouched.
+func applyKeyOverrides(ctx *schemas.BifrostContext, key schemas.Key, bifrostReq *schemas.BifrostRequest, originalChatExtra, originalResponsesExtra map[string]interface{}) {
+	if len(key.HeaderOverride) > 0 {
+		headers := make(map[string][]string, len(key.HeaderOverride))
+		for name, value := range key.HeaderOverride {
+			headers[name] = []string{value.GetValue()}
+		}
+		ctx.SetValue(schemas.BifrostContextKeyExtraHeaders, headers)
+	} else {
+		ctx.ClearValue(schemas.BifrostContextKeyExtraHeaders)
+	}
+	if bifrostReq == nil || (originalChatExtra == nil && len(key.ParamOverride) == 0) {
+		return
+	}
+	if len(key.ParamOverride) > 0 {
+		ctx.SetValue(schemas.BifrostContextKeyPassthroughExtraParams, true)
+	}
+	if bifrostReq.ChatRequest != nil && bifrostReq.ChatRequest.Params != nil {
+		merged := make(map[string]interface{}, len(originalChatExtra)+len(key.ParamOverride))
+		maps.Copy(merged, originalChatExtra)
+		maps.Copy(merged, key.ParamOverride)
+		bifrostReq.ChatRequest.Params.ExtraParams = merged
+	}
+	if bifrostReq.ResponsesRequest != nil && bifrostReq.ResponsesRequest.Params != nil {
+		merged := make(map[string]interface{}, len(originalResponsesExtra)+len(key.ParamOverride))
+		maps.Copy(merged, originalResponsesExtra)
+		maps.Copy(merged, key.ParamOverride)
+		bifrostReq.ResponsesRequest.Params.ExtraParams = merged
+	}
 }
 
 // applyKeyAlias points the request's model at this key's alias, as the per-attempt closure does for a selected key.

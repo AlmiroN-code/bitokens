@@ -619,6 +619,11 @@
 			},
 			"productionKeyPlaceholder": "Production Key",
 			"weightHelp": "Determines traffic distribution between keys. Higher weights receive more requests. Not used when adaptive load balancing is enabled - key selection is then based on live performance.",
+			"priorityHelp": "Keys with a higher priority are always tried before lower-priority keys. Weight applies only within the same priority tier. Use 0 for the default tier.",
+			"headerOverride": "Header Override",
+			"headerOverrideHelp": "Per-key request headers as a JSON object. These override the provider-level extra headers for this key only.",
+			"paramOverride": "Param Override",
+			"paramOverrideHelp": "Per-key request body parameters as a JSON object, merged into chat/responses requests for this key only.",
 			"copilotApiToken": "Copilot API Token",
 			"copilotTokenHelp": "Requires Network Config > Base URL set to the host the token was issued for, because a Copilot token does not carry one. Also expires after about 30 minutes, and biTokens cannot refresh a token it did not mint, so prefer the GitHub App below for anything long-running.",
 			"copilotTokenPlaceholder": "Copilot API token, or leave blank to use a GitHub App",
@@ -832,7 +837,8 @@
 			"copilotTokenLabel": "GitHub Token or Copilot API Token",
 			"copilotTokenDescription": "A fine-grained personal access token (<code>github_pat_…</code>) with the <strong>Copilot Requests</strong> permission. Your organization must enable the <strong>Copilot CLI</strong> policy.",
 			"copilotTokenInputPlaceholder": "github_pat_… or ghu_… token, or a Copilot API token",
-			"copilotSignInHint": "Or sign in with GitHub to fill in a token."
+			"copilotSignInHint": "Or sign in with GitHub to fill in a token.",
+			"priority": "Priority"
 		},
 		"proxyHttp": "HTTP",
 		"proxySocks5": "SOCKS5",

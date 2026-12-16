@@ -7,6 +7,7 @@ export * from "./alertingApi";
 export * from "./agentsApi";
 export * from "./auditLogsApi";
 export * from "./brandingApi";
+export * from "./billingApi";
 export * from "./circuitBreakerApi";
 export * from "./guardrailsApi";
 export * from "./scimApi";

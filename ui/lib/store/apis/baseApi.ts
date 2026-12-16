@@ -222,6 +222,7 @@ export const baseApi = createApi({
 		"WorkloadIdentities",
 		"UserAgentMappings",
 		"Branding",
+		"Billing",
 		"Devices",
 		"CircuitBreakerPolicies",
 		"CircuitBreakerState",

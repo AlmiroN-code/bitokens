@@ -17,6 +17,21 @@ const (
 	StateDisabled  = "disabled"
 )
 
+// AutoDisableThreshold is the number of consecutive permanent-class failures
+// (credential, quota, model access/gone, region block) after which a key is
+// auto-disabled. Transient classes (rate limit, network, 5xx) never trigger it.
+const AutoDisableThreshold = 5
+
+// autoDisableClasses are the failure classes that indicate a key is unusable
+// until an operator intervenes; retrying or waiting will not recover it.
+var autoDisableClasses = map[schemas.FailureClass]bool{
+	schemas.FailureClassCredential:    true,
+	schemas.FailureClassQuota:         true,
+	schemas.FailureClassModelAccess:   true,
+	schemas.FailureClassModelGone:     true,
+	schemas.FailureClassRegionBlocked: true,
+}
+
 type cooldownPolicy struct {
 	base    time.Duration
 	backoff bool
@@ -44,11 +59,12 @@ type entry struct {
 }
 
 type Tracker struct {
-	mu      sync.RWMutex
-	entries map[string]*entry
-	store   configstore.ConfigStore
-	logger  schemas.Logger
-	now     func() time.Time
+	mu          sync.RWMutex
+	entries     map[string]*entry
+	store       configstore.ConfigStore
+	logger      schemas.Logger
+	now         func() time.Time
+	keyDisabler func(provider, keyID string) error
 }
 
 func NewTracker(store configstore.ConfigStore, logger schemas.Logger) *Tracker {
@@ -125,10 +141,70 @@ func (t *Tracker) RecordFailure(keyID, provider string, class schemas.FailureCla
 	} else {
 		e.state = StateDegraded
 	}
+	shouldDisable := autoDisableClasses[class] && e.consecutiveFailures >= AutoDisableThreshold
+	if shouldDisable {
+		e.state = StateDisabled
+	}
 	snap := *e
 	t.mu.Unlock()
 
 	t.persist(keyID, snap)
+	if shouldDisable {
+		t.disableKey(keyID, provider)
+	}
+}
+
+// disableKey flips the stored provider key's Enabled flag off so the key stops
+// being selected. It is best-effort: a store error is logged, not retried, since
+// the in-memory health state already excludes the key from rotation.
+func (t *Tracker) disableKey(keyID, provider string) {
+	if t.store == nil || provider == "" {
+		return
+	}
+	if t.keyDisabler != nil {
+		if err := t.keyDisabler(provider, keyID); err != nil {
+			if t.logger != nil {
+				t.logger.Warn("[keyhealth] auto-disable: failed to disable key %s: %v", keyID, err)
+			}
+			return
+		}
+		if t.logger != nil {
+			t.logger.Warn("[keyhealth] auto-disabled key %s for provider %s after %d consecutive failures", keyID, provider, AutoDisableThreshold)
+		}
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	key, err := t.store.GetProviderKey(ctx, schemas.ModelProvider(provider), keyID)
+	if err != nil || key == nil {
+		if t.logger != nil {
+			t.logger.Warn("[keyhealth] auto-disable: could not load key %s: %v", keyID, err)
+		}
+		return
+	}
+	if key.Enabled != nil && !*key.Enabled {
+		return
+	}
+	key.Enabled = bifrostPtr(false)
+	if err := t.store.UpdateProviderKey(ctx, schemas.ModelProvider(provider), keyID, *key); err != nil {
+		if t.logger != nil {
+			t.logger.Warn("[keyhealth] auto-disable: failed to disable key %s: %v", keyID, err)
+		}
+		return
+	}
+	if t.logger != nil {
+		t.logger.Warn("[keyhealth] auto-disabled key %s for provider %s after %d consecutive failures", keyID, provider, AutoDisableThreshold)
+	}
+}
+
+func bifrostPtr[T any](v T) *T { return &v }
+
+// SetKeyDisabler registers a callback used to disable a key in both the in-memory
+// config and the store. When unset, disableKey falls back to the store only.
+func (t *Tracker) SetKeyDisabler(fn func(provider, keyID string) error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.keyDisabler = fn
 }
 
 func (t *Tracker) RecordSuccess(keyID string) {
