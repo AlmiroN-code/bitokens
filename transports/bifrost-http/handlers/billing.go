@@ -71,7 +71,9 @@ func (h *BillingHandler) RegisterRoutes(r *router.Router, middlewares ...schemas
 	r.GET("/api/billing/subscriptions", lib.ChainMiddlewares(h.listSubscriptions, middlewares...))
 	r.POST("/api/billing/subscriptions", lib.ChainMiddlewares(h.createSubscription, middlewares...))
 	r.GET("/api/billing/export.csv", lib.ChainMiddlewares(h.exportUsageCSV, middlewares...))
-	r.GET("/api/billing/key-check", lib.ChainMiddlewares(h.keyCheck, middlewares...))
+	// key-check is the one deliberately public route: a customer pastes their own
+	// key to self-verify it, so no auth middleware is chained.
+	r.GET("/api/billing/key-check", lib.ChainMiddlewares(h.keyCheck))
 }
 
 func (h *BillingHandler) db() (*gorm.DB, error) {
