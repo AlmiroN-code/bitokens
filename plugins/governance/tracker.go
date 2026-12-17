@@ -261,6 +261,15 @@ func (t *UsageTracker) resetExpiredCounters(ctx context.Context) {
 		}
 		t.logger.Error("failed to dump budgets to database: %v", err)
 	}
+	if ctx.Err() != nil {
+		return
+	}
+	if err := t.store.SyncCustomerBalances(ctx); err != nil {
+		if ctx.Err() != nil && errors.Is(err, context.Canceled) {
+			return
+		}
+		t.logger.Error("failed to sync customer balances: %v", err)
+	}
 
 	// ==== PART 4: Sweep expired billing-idempotency keys ====
 	t.sweepBilled()
@@ -440,6 +449,9 @@ func (t *UsageTracker) Cleanup() error {
 	// so these snapshots include every accepted update since the last tick.
 	if err := t.store.DumpBudgets(context.Background(), nil); err != nil {
 		t.logger.Error("final budget dump on shutdown failed: %v", err)
+	}
+	if err := t.store.SyncCustomerBalances(context.Background()); err != nil {
+		t.logger.Error("final customer balance sync on shutdown failed: %v", err)
 	}
 	if err := t.store.DumpRateLimits(context.Background(), nil, nil); err != nil {
 		t.logger.Error("final rate-limit dump on shutdown failed: %v", err)

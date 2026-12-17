@@ -2346,6 +2346,12 @@ func (h *HybridLogStore) GetProviderLatencyHistogram(ctx context.Context, filter
 	return h.inner.GetProviderLatencyHistogram(ctx, filters, bucketSizeSeconds)
 }
 
+// GetProviderHealth delegates to the inner store and returns a per-provider
+// aggregate health snapshot for the filtered window.
+func (h *HybridLogStore) GetProviderHealth(ctx context.Context, filters SearchFilters) (*ProviderHealthResult, error) {
+	return h.inner.GetProviderHealth(ctx, filters)
+}
+
 // GetThroughputHistogram delegates to the inner store and returns a
 // token-generation throughput (tokens/sec) histogram bucketed by bucketSizeSeconds.
 func (h *HybridLogStore) GetThroughputHistogram(ctx context.Context, filters SearchFilters, bucketSizeSeconds int64) (*ThroughputHistogramResult, error) {

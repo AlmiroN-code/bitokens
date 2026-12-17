@@ -57,3 +57,18 @@ type TableSubscriptionOrder struct {
 }
 
 func (TableSubscriptionOrder) TableName() string { return "billing_subscription_orders" }
+
+// TableBillingIdempotency records the outcome of a mutating billing request keyed
+// by a client-supplied Idempotency-Key, so a retried request (timeout, double
+// click, network replay) returns the original result instead of crediting or
+// charging twice. Scoped per operation so the same key can be reused across
+// different endpoints without collision.
+type TableBillingIdempotency struct {
+	ID           string    `gorm:"primaryKey;type:varchar(255)" json:"id"`
+	Key          string    `gorm:"type:varchar(255);not null;uniqueIndex:idx_billing_idem_key_op" json:"key"`
+	Operation    string    `gorm:"type:varchar(64);not null;uniqueIndex:idx_billing_idem_key_op" json:"operation"`
+	ResponseJSON string    `gorm:"type:text;not null" json:"response_json"`
+	CreatedAt    time.Time `gorm:"index;not null" json:"created_at"`
+}
+
+func (TableBillingIdempotency) TableName() string { return "billing_idempotency" }

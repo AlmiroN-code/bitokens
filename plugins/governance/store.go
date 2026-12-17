@@ -270,6 +270,9 @@ type GovernanceStore interface {
 	// Dump operations
 	DumpRateLimits(ctx context.Context, tokenBaselines map[string]int64, requestBaselines map[string]int64) error
 	DumpBudgets(ctx context.Context, baselines map[string]float64) error
+	// SyncCustomerBalances persists each customer's display balance from its
+	// lifetime balance budget. Called from the usage tracker's background worker.
+	SyncCustomerBalances(ctx context.Context) error
 	// In-memory CRUD operations
 	CreateVirtualKeyInMemory(ctx context.Context, vk *configstoreTables.TableVirtualKey)
 	UpdateVirtualKeyInMemory(ctx context.Context, vk *configstoreTables.TableVirtualKey, budgetBaselines map[string]float64, rateLimitTokensBaselines map[string]int64, rateLimitRequestsBaselines map[string]int64)
@@ -3693,6 +3696,53 @@ func (gs *LocalGovernanceStore) DumpBudgets(ctx context.Context, baselines map[s
 	}
 	rows, gens := gs.snapshotBudgetRows(baselines)
 	return gs.writeBudgetRows(ctx, rows, gens)
+}
+
+// SyncCustomerBalances writes each customer's display balance (max_limit -
+// current_usage of its lifetime balance budget) back to TableCustomer.balance so
+// the API and UI show spend without waiting for a billing write.
+func (gs *LocalGovernanceStore) SyncCustomerBalances(ctx context.Context) error {
+	if gs.configStore == nil {
+		return nil
+	}
+	type pending struct {
+		customerID string
+		balance    float64
+	}
+	var updates []pending
+	gs.customers.Range(func(key, value any) bool {
+		customer, ok := value.(*configstoreTables.TableCustomer)
+		if !ok || customer == nil {
+			return true
+		}
+		for i := range customer.Budgets {
+			b := &customer.Budgets[i]
+			if b.ResetDuration != "" || b.CustomerID == nil || *b.CustomerID != customer.ID {
+				continue
+			}
+			updates = append(updates, pending{
+				customerID: customer.ID,
+				balance:    b.MaxLimit - b.CurrentUsage,
+			})
+		}
+		return true
+	})
+	if len(updates) == 0 {
+		return nil
+	}
+	for _, u := range updates {
+		if err := gs.configStore.ExecuteTransaction(ctx, func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).
+				Session(&gorm.Session{SkipHooks: true}).
+				Model(&configstoreTables.TableCustomer{}).
+				Where("id = ?", u.customerID).
+				Updates(map[string]any{"balance": u.balance, "balance_updated_at": time.Now().UTC()}).
+				Error
+		}); err != nil {
+			return fmt.Errorf("failed to sync balance for customer %s: %w", u.customerID, err)
+		}
+	}
+	return nil
 }
 
 // snapshotBudgetRows captures every budget's current usage as dump rows, together

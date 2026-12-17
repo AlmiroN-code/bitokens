@@ -1197,6 +1197,11 @@ func (p *LoggerPlugin) GetProviderLatencyHistogram(ctx context.Context, filters 
 	return p.store.GetProviderLatencyHistogram(ctx, filters, bucketSizeSeconds)
 }
 
+// GetProviderHealth returns one aggregate health row per provider over the given filters
+func (p *LoggerPlugin) GetProviderHealth(ctx context.Context, filters logstore.SearchFilters) (*logstore.ProviderHealthResult, error) {
+	return p.store.GetProviderHealth(ctx, filters)
+}
+
 // GetThroughputHistogram returns time-bucketed token-generation throughput (tokens/sec) for the given filters
 func (p *LoggerPlugin) GetThroughputHistogram(ctx context.Context, filters logstore.SearchFilters, bucketSizeSeconds int64) (*logstore.ThroughputHistogramResult, error) {
 	return p.store.GetThroughputHistogram(ctx, filters, bucketSizeSeconds)

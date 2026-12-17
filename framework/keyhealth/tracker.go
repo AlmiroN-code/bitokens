@@ -56,6 +56,7 @@ type entry struct {
 	cooldownUntil       time.Time
 	lastFailureAt       time.Time
 	lastSuccessAt       time.Time
+	lastNotifiedState   string
 }
 
 type Tracker struct {
@@ -65,6 +66,7 @@ type Tracker struct {
 	logger      schemas.Logger
 	now         func() time.Time
 	keyDisabler func(provider, keyID string) error
+	stateChange func(snap tables.TableKeyHealth)
 }
 
 func NewTracker(store configstore.ConfigStore, logger schemas.Logger) *Tracker {
@@ -149,8 +151,32 @@ func (t *Tracker) RecordFailure(keyID, provider string, class schemas.FailureCla
 	t.mu.Unlock()
 
 	t.persist(keyID, snap)
+	t.notify(keyID, t.toRow(keyID, &snap))
 	if shouldDisable {
 		t.disableKey(keyID, provider)
+	}
+}
+
+// notify fires the registered state-change callback when the observed state
+// actually moved, so a storm of same-class failures does not spam receivers.
+func (t *Tracker) notify(keyID string, snap tables.TableKeyHealth) {
+	t.mu.RLock()
+	fn := t.stateChange
+	t.mu.RUnlock()
+	if fn == nil {
+		return
+	}
+	t.mu.Lock()
+	e := t.entries[keyID]
+	if e == nil {
+		t.mu.Unlock()
+		return
+	}
+	changed := e.lastNotifiedState != e.state
+	e.lastNotifiedState = e.state
+	t.mu.Unlock()
+	if changed {
+		fn(snap)
 	}
 }
 
@@ -207,6 +233,16 @@ func (t *Tracker) SetKeyDisabler(fn func(provider, keyID string) error) {
 	t.keyDisabler = fn
 }
 
+// SetStateChangeNotifier registers a callback fired after every persisted health
+// transition (failure recorded, success recovered, key auto-disabled). The
+// snapshot is post-transition state; the callback runs on the caller's goroutine
+// and must not call back into the tracker.
+func (t *Tracker) SetStateChangeNotifier(fn func(snap tables.TableKeyHealth)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.stateChange = fn
+}
+
 func (t *Tracker) RecordSuccess(keyID string) {
 	if keyID == "" {
 		return
@@ -228,6 +264,7 @@ func (t *Tracker) RecordSuccess(keyID string) {
 	t.mu.Unlock()
 
 	t.persist(keyID, snap)
+	t.notify(keyID, t.toRow(keyID, &snap))
 }
 
 func (t *Tracker) Reset(keyID string) {

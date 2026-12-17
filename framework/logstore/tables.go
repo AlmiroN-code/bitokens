@@ -2862,6 +2862,28 @@ type ProviderLatencyStats struct {
 	TotalRequests int64   `json:"total_requests"`
 }
 
+// ProviderHealthStats is the aggregate health snapshot for one provider over
+// the filtered window: request outcome counts, error rate and latency.
+type ProviderHealthStats struct {
+	Provider        string  `json:"provider"`
+	TotalRequests   int64   `json:"total_requests"`
+	SuccessCount    int64   `json:"success_count"`
+	ErrorCount      int64   `json:"error_count"`
+	CancelledCount  int64   `json:"cancelled_count"`
+	ErrorRate       float64 `json:"error_rate"` // percentage of terminal requests that errored
+	AvgLatency      float64 `json:"avg_latency"`
+	P95Latency      float64 `json:"p95_latency"`
+	P99Latency      float64 `json:"p99_latency"`
+	TotalTokens     int64   `json:"total_tokens"`
+	TotalCost       float64 `json:"total_cost"`
+	LastRequestTime int64   `json:"last_request_time"` // unix seconds of the most recent request
+}
+
+// ProviderHealthResult is the GET /api/logs/health/by-provider payload.
+type ProviderHealthResult struct {
+	Providers []ProviderHealthStats `json:"providers"`
+}
+
 // ProviderLatencyHistogramBucket represents a single time bucket for provider latency data
 type ProviderLatencyHistogramBucket struct {
 	Timestamp  time.Time                       `json:"timestamp"`

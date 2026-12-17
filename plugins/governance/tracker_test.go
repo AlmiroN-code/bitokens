@@ -570,6 +570,10 @@ func (s *cleanupOrderingStore) DumpBudgets(context.Context, map[string]float64) 
 	return nil
 }
 
+func (s *cleanupOrderingStore) SyncCustomerBalances(context.Context) error {
+	return nil
+}
+
 func (s *cleanupOrderingStore) DumpRateLimits(ctx context.Context, _ map[string]int64, _ map[string]int64) error {
 	if ctx.Done() == nil {
 		select {

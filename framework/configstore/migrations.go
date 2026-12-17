@@ -634,6 +634,7 @@ var configstoreMigrationSteps = []migrationStep{
 	{IDs: []string{"add_key_health_table"}, run: migrationAddKeyHealthTable},
 	{IDs: []string{"add_key_override_columns"}, run: migrationAddKeyOverrideColumns},
 	{IDs: []string{"add_billing_tables"}, run: migrationAddBillingTables},
+	{IDs: []string{"add_billing_idempotency"}, run: migrationAddBillingIdempotency},
 }
 
 // warpLogEmbeddingColumns are the semantic-search configuration columns added
@@ -18468,6 +18469,21 @@ func migrationAddBillingTables(ctx context.Context, db *gorm.DB, logger schemas.
 				&tables.TableSubscriptionPlan{},
 				&tables.TableSubscriptionOrder{},
 			)
+		},
+	})
+}
+
+func migrationAddBillingIdempotency(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "add_billing_idempotency"
+	logger.Info("[configstore] starting migration %s", migrationName)
+	defer logger.Info("[configstore] finished migration %s", migrationName)
+	return RunSingleMigration(ctx, nil, db, logger, &migrator.Migration{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).AutoMigrate(&tables.TableBillingIdempotency{})
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Migrator().DropTable(&tables.TableBillingIdempotency{})
 		},
 	})
 }

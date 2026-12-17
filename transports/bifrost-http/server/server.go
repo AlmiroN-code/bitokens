@@ -3382,6 +3382,7 @@ func (s *BifrostHTTPServer) RegisterAPIRoutes(ctx context.Context, callbacks Ser
 	}
 	s.brandingHandler.RegisterRoutes(s.Router, middlewares...)
 	s.billingHandler = handlers.NewBillingHandler(s.Config.ConfigStore)
+	s.billingHandler.SetGovernanceManager(s)
 	s.billingHandler.RegisterRoutes(s.Router, middlewares...)
 	if s.auditHandler != nil {
 		s.auditHandler.RegisterRoutes(s.Router, middlewares...)
@@ -3863,6 +3864,9 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	if s.Config.LogsStore != nil && s.Config.ConfigStore != nil {
 		s.WebhookDispatcher = webhooks.NewDispatcher(ctx, "", s.Config.ClientConfig.WebhookConfig.DeliveryHistoryRetention(), s.Config.ConfigStore, s.Config.LogsStore, s.Config, logger, webhooks.WithHTTPClientFactory(s.HTTPClientFactory))
 		s.WebhookDispatcher.Start()
+		if s.billingHandler != nil {
+			s.billingHandler.SetWebhookDispatcher(s.WebhookDispatcher)
+		}
 		logger.Info("webhook dispatcher initialized")
 	}
 
@@ -3911,6 +3915,18 @@ func (s *BifrostHTTPServer) Bootstrap(ctx context.Context) error {
 	}
 	if s.Config.KeyHealthTracker == nil {
 		s.Config.KeyHealthTracker = keyhealth.NewTracker(s.Config.ConfigStore, logger)
+	}
+	if s.WebhookDispatcher != nil {
+		s.Config.KeyHealthTracker.SetStateChangeNotifier(func(snap tables.TableKeyHealth) {
+			s.WebhookDispatcher.NotifyBillingEvent(context.Background(), tables.WebhookEventKeyHealthChanged, map[string]any{
+				"key_id":               snap.KeyID,
+				"provider":             snap.Provider,
+				"state":                snap.State,
+				"failure_class":        snap.FailureClass,
+				"last_error":           snap.LastError,
+				"consecutive_failures": snap.ConsecutiveFailures,
+			})
+		})
 	}
 	s.Config.KeyHealthTracker.SetKeyDisabler(func(provider, keyID string) error {
 		key, err := s.Config.GetProviderKeyRaw(schemas.ModelProvider(provider), keyID)

@@ -4285,6 +4285,92 @@ func (s *RDBLogStore) GetProviderTokenHistogram(ctx context.Context, filters Sea
 	}, nil
 }
 
+// GetProviderHealth returns one aggregate health row per provider over the
+// filtered window: request outcome counts, error rate, latency percentiles,
+// token/cost totals and the most recent request time. Percentiles are computed
+// in Go from the per-provider latency sample so the result is dialect-agnostic.
+func (s *RDBLogStore) GetProviderHealth(ctx context.Context, filters SearchFilters) (*ProviderHealthResult, error) {
+	baseQuery := s.scopedLogsDB(ctx).Model(&Log{})
+	baseQuery = s.applyFilters(baseQuery, filters)
+	baseQuery = baseQuery.Where("status IN ?", terminalLogStatuses)
+
+	var results []struct {
+		Provider        string          `gorm:"column:provider"`
+		TotalRequests   int64           `gorm:"column:total_requests"`
+		SuccessCount    int64           `gorm:"column:success_count"`
+		ErrorCount      int64           `gorm:"column:error_count"`
+		CancelledCount  int64           `gorm:"column:cancelled_count"`
+		AvgLatency      sql.NullFloat64 `gorm:"column:avg_latency"`
+		TotalTokens     sql.NullInt64   `gorm:"column:total_tokens"`
+		TotalCost       sql.NullFloat64 `gorm:"column:total_cost"`
+		LastRequestTime sql.NullTime    `gorm:"column:last_request_time"`
+	}
+
+	if err := baseQuery.Select(`
+		provider,
+		COUNT(*) as total_requests,
+		SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as success_count,
+		SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as error_count,
+		SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count,
+		AVG(latency) as avg_latency,
+		SUM(total_tokens) as total_tokens,
+		SUM(cost) as total_cost,
+		MAX(timestamp) as last_request_time
+	`).Group("provider").Order("total_requests DESC").Scan(&results).Error; err != nil {
+		return nil, fmt.Errorf("failed to get provider health: %w", err)
+	}
+
+	// Latency samples per provider for Go-side percentile computation.
+	samples := make(map[string][]float64)
+	if len(results) > 0 {
+		var latencyRows []struct {
+			Provider string  `gorm:"column:provider"`
+			Latency  float64 `gorm:"column:latency"`
+		}
+		latQuery := s.scopedLogsDB(ctx).Model(&Log{})
+		latQuery = s.applyFilters(latQuery, filters)
+		latQuery = latQuery.Where("status IN ?", terminalLogStatuses)
+		latQuery = latQuery.Where("latency IS NOT NULL")
+		if err := latQuery.Select("provider, latency").Find(&latencyRows).Error; err != nil {
+			return nil, fmt.Errorf("failed to get provider health latencies: %w", err)
+		}
+		for _, r := range latencyRows {
+			samples[r.Provider] = append(samples[r.Provider], r.Latency)
+		}
+	}
+
+	out := make([]ProviderHealthStats, 0, len(results))
+	for _, r := range results {
+		terminal := r.SuccessCount + r.ErrorCount + r.CancelledCount
+		var errorRate float64
+		if terminal > 0 {
+			errorRate = float64(r.ErrorCount) / float64(terminal) * 100
+		}
+		lats := samples[r.Provider]
+		sort.Float64s(lats)
+		var lastRequest int64
+		if r.LastRequestTime.Valid {
+			lastRequest = r.LastRequestTime.Time.Unix()
+		}
+		out = append(out, ProviderHealthStats{
+			Provider:        r.Provider,
+			TotalRequests:   r.TotalRequests,
+			SuccessCount:    r.SuccessCount,
+			ErrorCount:      r.ErrorCount,
+			CancelledCount:  r.CancelledCount,
+			ErrorRate:       errorRate,
+			AvgLatency:      r.AvgLatency.Float64,
+			P95Latency:      computePercentile(lats, 0.95),
+			P99Latency:      computePercentile(lats, 0.99),
+			TotalTokens:     r.TotalTokens.Int64,
+			TotalCost:       r.TotalCost.Float64,
+			LastRequestTime: lastRequest,
+		})
+	}
+
+	return &ProviderHealthResult{Providers: out}, nil
+}
+
 // GetProviderLatencyHistogram returns time-bucketed latency percentiles with provider breakdown for the given filters.
 // PostgreSQL uses database-level percentile_cont aggregation.
 // MySQL and SQLite fall back to Go-based percentile computation.

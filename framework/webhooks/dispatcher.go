@@ -2,6 +2,7 @@ package webhooks
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -27,6 +28,10 @@ type ConfigStore interface {
 	DeleteWebhookJob(ctx context.Context, id, runnerID string, leaseUntil time.Time) error
 	RecordWebhookEndpointSuccess(ctx context.Context, id string) error
 	RecordWebhookEndpointFailure(ctx context.Context, id string) (int, error)
+	// GetWebhookEndpoints enumerates every configured endpoint so callers can
+	// enumerate destinations for an ad-hoc event without a job row. The
+	// returned rows include the parsed Events/Headers fields.
+	GetWebhookEndpoints(ctx context.Context) ([]tables.TableWebhookEndpoint, error)
 }
 
 // LogStore is the subset of the logstore the dispatcher needs: reading the
@@ -235,6 +240,57 @@ func (d *Dispatcher) Wake() {
 	select {
 	case d.signal <- struct{}{}:
 	default:
+	}
+}
+
+// NotifyBillingEvent delivers a billing event to every endpoint subscribed to
+// it. Billing events are low-volume and fire-and-forget: they are delivered
+// inline (one attempt per endpoint, no queue and no retry schedule), so a
+// billing handler never blocks on a slow receiver. Delivery failures are
+// logged and counted on the endpoint but never surface to the caller.
+func (d *Dispatcher) NotifyBillingEvent(ctx context.Context, event tables.WebhookEvent, data map[string]any) {
+	if d == nil || d.configStore == nil {
+		return
+	}
+	endpoints, err := d.configStore.GetWebhookEndpoints(ctx)
+	if err != nil {
+		d.logger.Warn("webhooks: listing endpoints for %s failed: %v", event, err)
+		return
+	}
+	now := time.Now().UTC()
+	body, err := json.Marshal(map[string]any{
+		"event":      event,
+		"created_at": now,
+		"data":       data,
+	})
+	if err != nil {
+		d.logger.Warn("webhooks: rendering %s payload failed: %v", event, err)
+		return
+	}
+	for i := range endpoints {
+		endpoint := &endpoints[i]
+		if endpoint.Disabled || !subscribesTo(endpoint, event) {
+			continue
+		}
+		ep := *endpoint
+		d.wg.Add(1)
+		go func() {
+			defer d.wg.Done()
+			tuning := tuningFor(&ep)
+			attemptCtx, cancelAttempt := context.WithTimeout(d.baseCtx, tuning.attemptTimeout)
+			defer cancelAttempt()
+			result := d.client.deliver(attemptCtx, &ep, event, uuid.NewString(), body, now)
+			if result.statusCode >= 200 && result.statusCode < 300 {
+				if err := d.configStore.RecordWebhookEndpointSuccess(d.baseCtx, ep.ID); err != nil {
+					d.logger.Debug("webhooks: recording success for %s failed: %v", ep.ID, err)
+				}
+				return
+			}
+			if _, err := d.configStore.RecordWebhookEndpointFailure(d.baseCtx, ep.ID); err != nil {
+				d.logger.Debug("webhooks: recording failure for %s failed: %v", ep.ID, err)
+			}
+			d.logger.Warn("webhooks: billing event %s delivery to endpoint %s failed: %s", event, ep.ID, result.errText)
+		}()
 	}
 }
 

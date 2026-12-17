@@ -25,12 +25,25 @@ const (
 	WebhookEventAsyncJobCompleted WebhookEvent = "async_job.completed"
 	// WebhookEventAsyncJobFailed fires when an async inference job reaches a terminal failure.
 	WebhookEventAsyncJobFailed WebhookEvent = "async_job.failed"
+	// WebhookEventBillingTopUp fires after a customer balance is credited (manual top-up).
+	WebhookEventBillingTopUp WebhookEvent = "billing.topup"
+	// WebhookEventBillingRedemption fires after a redemption code is redeemed.
+	WebhookEventBillingRedemption WebhookEvent = "billing.redemption"
+	// WebhookEventBillingSubscription fires after a subscription is purchased.
+	WebhookEventBillingSubscription WebhookEvent = "billing.subscription"
+	// WebhookEventKeyHealthChanged fires when a provider key's health state
+	// transitions (degraded, cooling down, auto-disabled, or recovered).
+	WebhookEventKeyHealthChanged WebhookEvent = "keyhealth.changed"
 )
 
 // WebhookEvents lists every supported webhook event.
 var WebhookEvents = []WebhookEvent{
 	WebhookEventAsyncJobCompleted,
 	WebhookEventAsyncJobFailed,
+	WebhookEventBillingTopUp,
+	WebhookEventBillingRedemption,
+	WebhookEventBillingSubscription,
+	WebhookEventKeyHealthChanged,
 }
 
 // IsValid reports whether e is a supported webhook event.

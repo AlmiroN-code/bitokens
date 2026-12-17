@@ -1258,6 +1258,7 @@ func (s *fakeSidekiqStore) FinalizeCancelledSidekiqJob(ctx context.Context, id, 
 }
 
 type dashboardLogManager struct {
+	loggingplugin.LogManager
 	failStats bool
 	// statsCalls records every GetStats filter in call order, so tests that
 	// trigger more than one stats query (compare_to_previous) can assert on both

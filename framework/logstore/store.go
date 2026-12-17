@@ -149,6 +149,8 @@ type LogStore interface {
 	GetProviderCostHistogram(ctx context.Context, filters SearchFilters, bucketSizeSeconds int64) (*ProviderCostHistogramResult, error)
 	GetProviderTokenHistogram(ctx context.Context, filters SearchFilters, bucketSizeSeconds int64) (*ProviderTokenHistogramResult, error)
 	GetProviderLatencyHistogram(ctx context.Context, filters SearchFilters, bucketSizeSeconds int64) (*ProviderLatencyHistogramResult, error)
+	// GetProviderHealth returns one aggregate health row per provider over the filtered window.
+	GetProviderHealth(ctx context.Context, filters SearchFilters) (*ProviderHealthResult, error)
 	// GetThroughputHistogram returns time-bucketed token-generation throughput (tokens/sec).
 	GetThroughputHistogram(ctx context.Context, filters SearchFilters, bucketSizeSeconds int64) (*ThroughputHistogramResult, error)
 	// GetProviderThroughputHistogram returns time-bucketed tokens/sec with provider breakdown.

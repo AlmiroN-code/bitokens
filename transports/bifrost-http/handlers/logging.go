@@ -484,6 +484,7 @@ func (h *LoggingHandler) RegisterRoutes(r *router.Router, middlewares ...schemas
 	r.GET("/api/logs/histogram/cost/by-provider", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsProviderCostHistogram), middlewares...))
 	r.GET("/api/logs/histogram/tokens/by-provider", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsProviderTokenHistogram), middlewares...))
 	r.GET("/api/logs/histogram/latency/by-provider", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsProviderLatencyHistogram), middlewares...))
+	r.GET("/api/logs/health/by-provider", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsProviderHealth), middlewares...))
 	r.GET("/api/logs/histogram/throughput", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsThroughputHistogram), middlewares...))
 	r.GET("/api/logs/histogram/throughput/by-provider", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsProviderThroughputHistogram), middlewares...))
 	r.GET("/api/logs/histogram/cost/by-dimension", lib.ChainMiddlewares(h.withHiddenRequestTypes(h.getLogsDimensionCostHistogram), middlewares...))
@@ -1924,6 +1925,24 @@ func (h *LoggingHandler) getLogsProviderLatencyHistogram(ctx *fasthttp.RequestCt
 	if err != nil {
 		logger.Error("failed to get provider latency histogram: %v", err)
 		SendError(ctx, fasthttp.StatusInternalServerError, fmt.Sprintf("Provider latency histogram calculation failed: %v", err))
+		return
+	}
+
+	SendJSON(ctx, result)
+}
+
+// getLogsProviderHealth handles GET /api/logs/health/by-provider - Get per-provider
+// aggregate health: request outcomes, error rate, latency percentiles, tokens and cost.
+func (h *LoggingHandler) getLogsProviderHealth(ctx *fasthttp.RequestCtx) {
+	filters := parseHistogramFilters(ctx)
+	if filters == nil {
+		return
+	}
+
+	result, err := h.logManager.GetProviderHealth(ctx, filters)
+	if err != nil {
+		logger.Error("failed to get provider health: %v", err)
+		SendError(ctx, fasthttp.StatusInternalServerError, fmt.Sprintf("Provider health calculation failed: %v", err))
 		return
 	}
 
